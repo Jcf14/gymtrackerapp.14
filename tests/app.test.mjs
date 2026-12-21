@@ -1002,3 +1002,30 @@ test("hoja de detalle: pestañas Registrar · Cómo se hace · Historial, y se c
   assert.equal(t.$(".weight-input").value, "180", "y también al cerrar y volver a abrir");
   assert.deepEqual(t.errors, []);
 });
+
+test("foco y calidad: estrella en la fila, chip en la hoja y la calidad no apura el peso", async () => {
+  const routine = structuredClone(FIXTURE);
+  routine.days[0].exercises[1].focus = true;          // búlgara = foco; el hip thrust queda en calidad
+  const t = await boot({ routine });
+  t.goTo(0, "A");
+  const rows = t.$$(".card");
+  assert.ok(rows[1].querySelector(".focus-star"), "la fila del foco lleva estrella");
+  assert.ok(!rows[0].querySelector(".focus-star"), "la de calidad no");
+  t.openCard(1);
+  assert.ok(t.$('#sheet .ex-chip[data-mode="focus"]'), "chip Foco en la hoja");
+  t.click(".close-settings-btn");
+  t.openCard(0);
+  assert.ok(t.$('#sheet .ex-chip[data-mode="quality"]'), "chip Calidad en la hoja");
+  // Hip thrust S1: 215 × 9·9·8·8 (rango 8-10, no llegó al techo). El target de S2 dice (+peso), pero en calidad no sube.
+  t.type(".weight-input", "215");
+  t.$(".reps-same-check").checked = false;
+  t.$(".reps-same-check").dispatchEvent(new t.w.Event("change", { bubbles: true }));
+  ["9", "9", "8", "8"].forEach((v, i) => { const el = t.$$(".rep-input")[i]; el.value = v; el.dispatchEvent(new t.w.Event("input", { bubbles: true })); });
+  t.click(".save-entry-btn");
+  t.goTo(1, "A");
+  assert.match(t.$$(".card")[0].querySelector(".cs-sug").textContent, /215 lb.*Más reps/);
+  t.openCard(0);
+  assert.match(t.$(".insight .why").textContent, /buscá 10 en todas antes de subir/);
+  assert.match(t.$(".insight .rec-note").textContent, /Con 215 lb × 10 superás tu récord/);
+  assert.deepEqual(t.errors, []);
+});

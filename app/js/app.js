@@ -145,6 +145,7 @@
     gear: '<path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.8l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.8v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/>',
     check: '<path d="M20 6 9 17l-5-5"/>',
+    star: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
     dumbbell: '<path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/>',
     list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
     chart: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
@@ -182,9 +183,11 @@
     { id: "rpe", term: "RPE", text: "Qué tan duro fue, del 1 al 10. Se mide por cuántas reps te quedaron en reserva al terminar la serie: RPE 6 = 4 o más · RPE 7 = 3 · RPE 8 = 2 · RPE 9 = 1 · RPE 10 = ninguna (fallo)." },
     { id: "reserva", term: "Reps en reserva", text: "Las repeticiones que todavía podrías hacer con buena técnica cuando cortás la serie. Es la forma práctica de llegar al RPE pedido." },
     { id: "rango", term: "Series × reps (3x8-12)", text: "3 series de entre 8 y 12 repeticiones. El peso se ajusta para caer dentro del rango con el RPE pedido; las reps no se negocian." },
-    { id: "fases", term: "Semanas del ciclo", text: "S1 adaptación (RPE 7) · S2 intensificación (RPE 8) · S3 pico (RPE 9, menos reps y más peso en los básicos) · S4 descarga." },
+    { id: "fases", term: "Semanas del ciclo", text: "S1 adaptación (RPE 7) · S2 intensificación (RPE 8) · S3 pico (RPE 9, menos reps y más peso en los básicos; desde el ciclo 5, solo en los ejercicios foco) · S4 descarga." },
     { id: "descarga", term: "Descarga (deload)", text: "Semana liviana para recuperarte y llegar fresca al ciclo siguiente: mismos ejercicios, 2 series (3 si querés), ~50–60% del peso de S3 y RPE 5–6. Sin pulsos ni serie de rematado." },
-    { id: "peso", term: "(+peso)", text: "El plan pide subir el peso respecto de la semana anterior, normalmente 5 lb." },
+    { id: "peso", term: "(+peso)", text: "El plan pide subir el peso respecto de la semana anterior, normalmente 5 lb. Desde el ciclo 5 solo lo llevan los ejercicios foco." },
+    { id: "foco", term: "Foco (estrella)", text: "Los 2–3 ejercicios del bloque en los que se busca subir de peso: siguen la ola S1 (RPE 7) → S2 (RPE 8, más peso) → S3 (RPE 9, récord). Cambian de un bloque a otro, así cada patrón tiene su turno en el año. Progresar en todo a la vez no se sostiene." },
+    { id: "calidad", term: "Calidad", text: "Todos los ejercicios que no son foco: mismo rango y RPE 7–8 en S1–S3, sin pico ni fallo. El peso sube solo cuando hacés el techo del rango en todas las series (y no costó más de lo pedido). Si el siguiente peso es un salto de 10% o más (mancuerna 30 → 35 lb, polea 5 → 10 kg), primero 2 reps más que el techo en todas. Lo normal es quedarse varias semanas con el mismo peso." },
     { id: "saltos", term: "Saltos de peso", text: "Subir un escalón chico (menos de 20%, como 35 → 40 kg) se sugiere cuando llegás al techo del rango. Si el siguiente peso que existe es un salto de 20% o más (polea de 5 a 10 kg, mancuerna de 10 a 15 lb, aductor de 20 a 24 kg), primero sumá reps por encima del rango en todas las series: más reps cuanto más grande el salto (2 a 6; una más en hombros, brazos y aperturas). Con tus datos del ciclo 3, casi todos los saltos de 20% o más no salieron dentro del rango." },
     { id: "cu", term: "c/u (mancuernas)", text: "Con mancuernas anotás el peso de UNA (\"c/u\" = cada una) y si fueron 1 o 2. La app muestra el total (2 × 40 = 80 lb), pero las sugerencias y los récords comparan por mancuerna, que es como subís de verdad (35 → 40 → 50)." },
     { id: "rpe-real", term: "RPE real (¿cómo se sintió?)", text: "Opcional, al registrar: cuánto te costó de verdad (6 = te sobraban 4 reps, 10 = no salía ni una más). Si lo marcás, la sugerencia de la semana siguiente usa eso en lugar del RPE del plan: si costó más de lo pedido no te hace subir, y si te sobró mucho te sube antes." },
@@ -333,7 +336,7 @@
         target: ex.targets[w], prevTarget: prev ? ex.targets[prev.week] : null, week: w, prev, fixedLoad: !!ex.fixedLoad,
         prevRec: prev ? S.data[G.slotKey(day.key, idx, prev.week)] : null,
         lastS1, lastS1Target, lastSame, max: inUnit(G.findMax(others), u), unit: u, weekShort: r.weekShort,
-        scale: scaleOf(ex, name, u), slow: G.isSlowLift(name),
+        scale: scaleOf(ex, name, u), slow: G.isSlowLift(name), quality: G.progressMode(r, ex) === "quality",
       }),
     };
   }
@@ -601,13 +604,21 @@
         <button class="done-btn${FX.done === k ? " fx-pop" : ""}" data-action="toggle-done" data-k="${k}" aria-pressed="${done}" aria-label="${done ? "Completado" : "Marcar como completado"}">${icon("check")}</button>
         <button class="card-head row-head" data-action="open-ex" data-idx="${idx}" aria-label="Abrir ${esc(name)}">
           <span class="row-main">
-            <span class="ex-name">${esc(name)}${tagTxt ? ` <span class="edited">· ${tagTxt}</span>` : ""}</span>
+            <span class="ex-name">${ex.focus ? `<span class="focus-star" title="Foco del bloque">${icon("star")}<span class="sr-only">Foco: </span></span>` : ""}${esc(name)}${tagTxt ? ` <span class="edited">· ${tagTxt}</span>` : ""}</span>
             <span class="row-meta"><span class="ex-target">${esc(prettyTarget(ex.targets[w]))}</span><span class="ex-rest">${icon("clock")}${esc(ex.rest)}</span></span>
           </span>
           <span class="row-side">${side}${maxTxt}</span>
           ${icon("chevron").replace('class="ic"', 'class="ic row-chev"')}
         </button>
       </li>`;
+  }
+
+  // Foco / calidad (ciclo 5 en adelante): chip en la hoja del ejercicio.
+  function modeChip(r, ex) {
+    const m = G.progressMode(r, ex);
+    if (m === "focus") return `<span class="ex-chip focus" data-mode="focus">${icon("star")}Foco</span>`;
+    if (m === "quality") return `<span class="ex-chip quality" data-mode="quality">Calidad</span>`;
+    return "";
   }
 
   // ---------- Hoja de detalle del ejercicio: Registrar · Cómo se hace · Historial ----------
@@ -635,7 +646,7 @@
           <div class="ex-sheet-title">
             <div class="eyebrow">${esc(ex.pattern || (day.type === "upper" ? "Tren superior" : "Pierna"))}</div>
             <h2>${esc(name)}</h2>
-            <div class="ex-sheet-meta"><span class="ex-chip today">${esc(prettyTarget(ex.targets[w]))}</span><span class="ex-chip">${icon("clock")}${esc(ex.rest)}</span>${rec && rec.completed ? `<span class="ex-chip ok">${icon("check")}Listo</span>` : ""}</div>
+            <div class="ex-sheet-meta">${modeChip(r, ex)}<span class="ex-chip today">${esc(prettyTarget(ex.targets[w]))}</span><span class="ex-chip">${icon("clock")}${esc(ex.rest)}</span>${rec && rec.completed ? `<span class="ex-chip ok">${icon("check")}Listo</span>` : ""}</div>
           </div>
           <button class="icon-btn close-settings-btn" data-action="close-settings" aria-label="Cerrar">${icon("x")}</button>
         </div>

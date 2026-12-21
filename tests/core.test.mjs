@@ -501,3 +501,67 @@ test("discos por lado: 45, 35, 25, 10, 5 y 2,5 lb (los menos discos posibles)", 
   assert.deepEqual(plain(G.platesFor(201, 45)), { side: 78, plates: [45, 25, 5, 2.5], rest: 0.5 });
   assert.equal(G.platesFor(30, 35), null);
 });
+
+test("foco y calidad: progressMode solo se activa si la rutina tiene algún foco", () => {
+  const r = fixture();
+  const ex = r.days[0].exercises[0];
+  assert.equal(G.progressMode(r, ex), null);                 // ciclos viejos: lógica de siempre
+  r.days[0].exercises[1].focus = true;
+  assert.equal(G.progressMode(r, r.days[0].exercises[1]), "focus");
+  assert.equal(G.progressMode(r, ex), "quality");
+  assert.equal(G.progressMode(r, { name: "Plancha", noWeight: true }), null);
+  assert.deepEqual(plain(G.validateRoutine(r)), []);
+  r.days[0].exercises[2].focus = "sí";
+  assert.match(G.validateRoutine(r).join("\n"), /focus solo puede ser true/);
+});
+
+test("calidad: el peso sube solo con el techo en todas las series, de a un escalón", () => {
+  const ws = ["S1", "S2", "S3", "S4"];
+  const base = { unit: "kg", weekShort: ws, max: null, lastS1: null, quality: true, step: 5 };
+  // Extensión 35 kg × 13 (rango 12-15): en el ciclo 4 el (+peso) pidió 40 kg. En calidad: mismo peso, más reps.
+  let r = G.recommend({ ...base, target: "3x12-15 @RPE8 (+peso)", prevTarget: "3x12-15 @RPE7", week: 1, prev: { weight: 35, week: 0 }, prevRec: { reps: ["13", "13", "13"] } });
+  assert.equal(r.value, 35); assert.equal(r.mode, "reps"); assert.equal(r.goal, "Mismo peso, más reps");
+  // Techo en todas, salto 35 → 40 kg = 14% (≥ 10%): primero 17 en todas.
+  r = G.recommend({ ...base, target: "3x12-15 @RPE8", prevTarget: "3x12-15 @RPE7", week: 1, prev: { weight: 35, week: 0 }, prevRec: { reps: ["15", "15", "15"] } });
+  assert.equal(r.value, 35); assert.match(r.text, /buscá 17 en todas/);
+  r = G.recommend({ ...base, target: "3x12-15 @RPE8", prevTarget: "3x12-15 @RPE7", week: 1, prev: { weight: 35, week: 0 }, prevRec: { reps: ["17", "17", "17"] } });
+  assert.equal(r.value, 40); assert.equal(r.mode, "up");
+  // Salto chico (< 10%): con el techo alcanza. Talones 125 → 130 lb.
+  r = G.recommend({ ...base, unit: "lb", step: undefined, target: "3x12-15", prevTarget: "3x12-15", week: 2, prev: { weight: 125, week: 1 }, prevRec: { reps: ["15", "15", "15"] } });
+  assert.equal(r.value, 130);
+  // Marcó RPE más alto que el pedido: no sube aunque haya llegado al techo.
+  r = G.recommend({ ...base, unit: "lb", step: undefined, target: "3x12-15", prevTarget: "3x12-15 @RPE8", week: 2, prev: { weight: 125, week: 1 }, prevRec: { reps: ["15", "15", "15"], rpe: 9 } });
+  assert.equal(r.value, 125); assert.match(r.text, /más de lo pedido/);
+  // RPE marcado bajo NO adelanta la subida en calidad.
+  r = G.recommend({ ...base, unit: "lb", step: undefined, target: "3x12-15 @RPE8", prevTarget: "3x12-15 @RPE8", week: 2, prev: { weight: 125, week: 1 }, prevRec: { reps: ["13", "13", "13"], rpe: 6 } });
+  assert.equal(r.value, 125);
+});
+
+test("calidad: mancuernas, ciclo anterior y descarga", () => {
+  const ws = ["S1", "S2", "S3", "S4"];
+  const db = G.loadScale("dumbbell", "lb");
+  const base = { unit: "lb", weekShort: ws, max: null, lastS1: null, quality: true, scale: db };
+  // Mancuerna 30 → 35 lb (+17%): 15 en todas no alcanza, pide 17.
+  let r = G.recommend({ ...base, target: "3x12-15 @RPE8", prevTarget: "3x12-15 @RPE7", week: 1, prev: { weight: 30, week: 0 }, prevRec: { reps: ["15", "15", "15"] } });
+  assert.equal(r.value, 30); assert.match(r.text, /buscá 17/);
+  // Lateral 10 → 15 lb (+50%, progresa lento): 6 reps extra.
+  r = G.recommend({ ...base, slow: true, target: "3x12-15 @RPE8", prevTarget: "3x12-15 @RPE8", week: 2, prev: { weight: 10, week: 1 }, prevRec: { reps: ["20", "18", "17"] } });
+  assert.equal(r.value, 10); assert.match(r.text, /buscá 21 en todas/);
+  // La misma semana del ciclo anterior (más pesada) ya no empuja el peso.
+  r = G.recommend({ ...base, target: "3x8-10 @RPE8", prevTarget: "3x8-10 @RPE8", week: 2, prev: { weight: 30, week: 1 }, prevRec: { reps: ["9", "9", "8"] },
+    lastSame: { weight: 40, repsArr: [10, 10, 10], target: "3x8-10 @RPE9", cycle: 4 } });
+  assert.equal(r.value, 30);
+  // S1 contra S1 del ciclo anterior: sin el +5%, solo un escalón si llegó al techo.
+  r = G.recommend({ ...base, scale: G.loadScale("barbell", "lb"), target: "3x8-10 @RPE7", prevTarget: null, week: 0, prev: null,
+    lastS1: { weight: 245, repsArr: [7, 7, 7, 7], cycle: 4, week: 0 }, lastS1Target: "4x8-10 @RPE7" });
+  assert.equal(r.value, 245); assert.equal(r.mode, "reps");
+  r = G.recommend({ ...base, scale: G.loadScale("barbell", "lb"), target: "3x8-10 @RPE7", prevTarget: null, week: 0, prev: null,
+    lastS1: { weight: 245, repsArr: [10, 10, 10], cycle: 4, week: 0 }, lastS1Target: "3x8-10 @RPE7" });
+  assert.equal(r.value, 250);
+  // Descarga igual que siempre (~55%).
+  r = G.recommend({ ...base, scale: G.loadScale("barbell", "lb"), target: "2x8 (liviano)", prevTarget: "3x8-10 @RPE8", week: 3, prev: { weight: 200, week: 2 }, prevRec: { reps: ["10", "10", "10"] } });
+  assert.equal(r.mode, "deload"); assert.equal(r.value, 110);
+  // Récord: en calidad no se busca.
+  r = G.recommend({ ...base, target: "3x12-15 @RPE8", prevTarget: "3x12-15 @RPE8", week: 2, prev: { weight: 30, week: 1 }, prevRec: { reps: ["12", "12", "12"] }, max: { weight: 40, topReps: 10 } });
+  assert.match(r.record, /calidad/);
+});

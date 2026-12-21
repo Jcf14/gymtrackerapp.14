@@ -901,6 +901,13 @@ textarea.text-input { resize: none; min-height: 44px; }
 .ex-chip .ic { width: 12px; height: 12px; }
 .ex-chip.today { background: var(--primary-soft); color: var(--lower); }
 .ex-chip.ok { background: var(--ok-soft); color: var(--ok); }
+/* Foco / calidad (ciclo 5+): estrella dorada en la fila y chip en la hoja */
+.ex-chip.focus { background: var(--gold-soft); color: #9A7A12; }
+:root[data-theme="dark"] .ex-chip.focus { color: var(--gold); }
+.ex-chip.focus .ic { fill: currentColor; }
+.ex-chip.quality { background: var(--surface-3); color: var(--text-2); }
+.focus-star { display: inline-flex; vertical-align: -2px; margin-right: 4px; }
+.focus-star .ic { width: 14px; height: 14px; color: var(--gold); fill: var(--gold); stroke-width: 1.6; }
 .ex-sheet-head .icon-btn { flex: none; background: var(--surface-3); width: 34px; height: 34px; margin-top: 2px; }
 .ex-sheet-head .icon-btn .ic { width: 16px; height: 16px; stroke-width: 2.4; }
 .ex-tabs {

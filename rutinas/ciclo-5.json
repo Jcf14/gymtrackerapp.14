@@ -1,0 +1,1036 @@
+{
+  "schemaVersion": 1,
+  "cycle": 5,
+  "name": "Programa Glúteo — Ciclo 5",
+  "startDate": "2026-12-21",
+  "unitDefault": "lb",
+  "weeks": [
+    "Semana 1",
+    "Semana 2",
+    "Semana 3",
+    "Semana 4"
+  ],
+  "weekShort": [
+    "S1",
+    "S2",
+    "S3",
+    "S4 (Deload)"
+  ],
+  "notes": "Primer ciclo con FOCO + CALIDAD (20/12/2026). Solo 2 ejercicios foco suben de peso S1 → S3 y buscan récord en S3: sentadilla búlgara en Smith (Día C) y jalón al pecho con agarre neutro (Día D). Todo lo demás va en calidad: mismo rango y RPE 7–8 en S1–S3, sin pico ni fallo; el peso sube solo con el techo del rango en todas las series (y saltos de 10% o más piden 2 reps extra antes). El hip thrust descansa de ser foco (275 × 7 @RPE10 en el ciclo 4). Sesiones de ~60 min: 6 ejercicios + core por día. Rotaciones: RDL con barra (poco peso), abducción en máquina normal, press militar, press inclinado en máquina, tríceps en polea con barra, press francés, hip thrust + pulsos, abducción de pie en polea, curl femoral sentado, remo T, jalón unilateral, face pull, curl en polea baja, curl concentrado, hip thrust unipodal, curl femoral arrodillado. Core: dead bug, plancha con desplazamiento, Pallof, crunch en polea, bird dog. Salen por tiempo: lateral en polea, patada de tríceps, pullover y curl martillo. Fiestas: el Día E de S1 (26/12) y de S2 (2/1) puede perderse; si se puede, hacerlo el domingo.",
+  "days": [
+    {
+      "key": "A",
+      "label": "Lun · A",
+      "dayName": "Lunes",
+      "weekday": 1,
+      "title": "Glúteo #1 — Sesgo Vertical",
+      "type": "lower",
+      "warmup": "Banda en tobillos: monster walk 2x15 pasos + clamshell 2x15 c/lado",
+      "exercises": [
+        {
+          "pattern": "Thrust/Bridge (pesado)",
+          "name": "Hip thrust con barra libre",
+          "alt": [
+            "Hip thrust con mancuerna en banco"
+          ],
+          "rest": "90-120s",
+          "protocol": "Calidad este bloque: reps continuas y controladas, sin pausa larga arriba · S1 desde ~245 lb (tu S1 del ciclo 4), sin ir al fallo",
+          "targets": [
+            "4x8-10 @RPE7",
+            "4x8-10 @RPE8",
+            "4x8-10 @RPE8",
+            "2x10 @RPE6"
+          ],
+          "how": [
+            "Espalda alta en el banco (borde bajo de los omóplatos) y la barra sobre la cadera, con almohadilla.",
+            "Pies al ancho de la cadera; arriba, las canillas quedan verticales.",
+            "Subí empujando con los talones hasta extender la cadera, mentón hacia el pecho.",
+            "Apretá el glúteo arriba y bajá controlado, sin rebotar abajo."
+          ],
+          "avoid": "Arquear la zona lumbar para subir más: la cadera termina alineada con el torso, no más arriba.",
+          "sets": [
+            4,
+            4,
+            4,
+            2
+          ]
+        },
+        {
+          "pattern": "Squat/Lunge (vertical)",
+          "name": "Sentadilla en Smith con pies adelante",
+          "alt": [
+            "Prensa de piernas",
+            "Sentadilla goblet con mancuerna"
+          ],
+          "rest": "90-120s",
+          "targets": [
+            "3x8-10 @RPE7",
+            "3x8-10 @RPE8",
+            "3x8-10 @RPE8",
+            "2x8 @RPE6"
+          ],
+          "how": [
+            "Barra sobre la parte alta de la espalda y los pies un paso por delante de la barra.",
+            "Bajá sentándote hacia atrás hasta que el muslo quede paralelo al piso (o un poco más).",
+            "Subí empujando con todo el pie, sin despegar los talones."
+          ],
+          "avoid": "Que las rodillas se vayan hacia adentro o que los talones se levanten.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": "Hinge (vertical)",
+          "name": "Peso muerto rumano con barra",
+          "alt": [
+            "Peso muerto rumano con mancuernas"
+          ],
+          "rest": "90-120s",
+          "protocol": "Vuelve la barra con poco peso: arrancá con ~55–65 lb en total (en el ciclo 3 llegaste a 75 × 10 y molestó la espalda). Técnica primero; si molesta, pasá a la alternativa con mancuernas",
+          "targets": [
+            "3x8-10 @RPE7",
+            "3x8-10 @RPE8",
+            "3x8-10 @RPE8",
+            "2x8 @RPE6"
+          ],
+          "how": [
+            "Barra en las manos, agarre al ancho de los hombros, rodillas apenas dobladas.",
+            "Llevá la cadera hacia atrás y bajá la barra pegada a los muslos, con la espalda recta.",
+            "Bajá hasta media canilla o hasta donde puedas sin redondear la espalda.",
+            "Subí empujando la cadera hacia adelante y apretá el glúteo arriba."
+          ],
+          "avoid": "Redondear la espalda baja o alejar la barra de las piernas: si pasa, bajá el peso.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": "Abducción (frontal)",
+          "name": "Abducción en máquina sentada",
+          "alt": [
+            "Abducción de pie con banda"
+          ],
+          "rest": "45-60s",
+          "protocol": "Dropset en la última serie (S2–S3): al terminar bajá ~25% y seguí sin descanso hasta casi el fallo",
+          "targets": [
+            "3x15-20 @RPE7",
+            "3x15-20 @RPE8 + dropset",
+            "3x15-20 @RPE8 + dropset",
+            "2x15 (liviano)"
+          ],
+          "how": [
+            "Sentada con la espalda apoyada y las almohadillas por fuera de las rodillas.",
+            "Abrí las piernas lo más que puedas y aguantá 1 s afuera.",
+            "Volvé lento sin que las placas se toquen.",
+            "Dropset (S2–S3): al terminar la última serie, bajá ~25% y seguí hasta casi el fallo."
+          ],
+          "avoid": "Usar impulso o despegar la espalda del respaldo.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": "Accesorio cuádriceps",
+          "name": "Extensión de cuádriceps",
+          "alt": [
+            "Extensión de cuádriceps individual"
+          ],
+          "rest": "45-60s",
+          "unit": "kg",
+          "step": 5,
+          "targets": [
+            "3x12-15 @RPE7",
+            "3x12-15 @RPE8",
+            "3x12-15 @RPE8",
+            "2x12 (liviano)"
+          ],
+          "how": [
+            "Rodilla alineada con el eje de la máquina y el rodillo sobre los tobillos.",
+            "Estirá las piernas hasta arriba y apretá el cuádriceps 1 s.",
+            "Bajá lento (2–3 s) sin dejar caer el peso."
+          ],
+          "avoid": "Despegar la cola del asiento o patear con impulso.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": "Accesorio pantorrillas",
+          "name": "Elevación de talones de pie",
+          "alt": [
+            "Elevación de talones sentado"
+          ],
+          "rest": "45-60s",
+          "targets": [
+            "3x12-15 @RPE7",
+            "3x12-15 @RPE8",
+            "3x12-15 @RPE8",
+            "2x12 (liviano)"
+          ],
+          "how": [
+            "Las puntas de los pies en el borde del escalón y los talones en el aire.",
+            "Bajá los talones lo más que puedas, con un segundo de estiramiento abajo.",
+            "Subí hasta quedar en puntas y apretá 1 s arriba."
+          ],
+          "avoid": "Rebotar abajo o doblar las rodillas para ayudarte.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": "Core",
+          "name": "Dead bug",
+          "alt": null,
+          "rest": "30-45s",
+          "noWeight": true,
+          "protocol": "Anti-extensión. Se puede hacer en casa de noche",
+          "targets": [
+            "3x10 c/lado",
+            "3x12 c/lado",
+            "3x12 c/lado",
+            "2x10 c/lado"
+          ],
+          "how": [
+            "Acostada boca arriba, brazos estirados hacia el techo y rodillas a 90° sobre la cadera.",
+            "Pegá la zona lumbar al piso.",
+            "Estirá un brazo hacia atrás y la pierna contraria hacia adelante, despacio, sin despegar la espalda.",
+            "Volvé y cambiá de lado."
+          ],
+          "avoid": "Que la zona lumbar se despegue del piso: si pasa, acortá el recorrido.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "label": "Mar · B",
+      "dayName": "Martes",
+      "weekday": 2,
+      "title": "Tren Superior — Hombro, Tríceps y Pecho",
+      "type": "upper",
+      "warmup": "Movilidad de hombro + 2x10 press con mancuernas livianas",
+      "exercises": [
+        {
+          "pattern": null,
+          "name": "Press militar con mancuernas",
+          "alt": null,
+          "rest": "90s",
+          "protocol": "Rango 8-12 para destrabar el 30 × 5 del ciclo 3: arrancá con ~25 lb c/u",
+          "targets": [
+            "3x8-12 @RPE7",
+            "3x8-12 @RPE8",
+            "3x8-12 @RPE8",
+            "2x8 @RPE6"
+          ],
+          "how": [
+            "Sentada con respaldo vertical, mancuernas a la altura de los hombros y palmas hacia adelante.",
+            "Empujá hacia arriba hasta casi estirar los brazos, sin chocar las mancuernas.",
+            "Bajá controlado hasta la altura de las orejas o un poco más."
+          ],
+          "avoid": "Arquear la espalda para empujar: apretá el abdomen y mantené la espalda contra el respaldo.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": null,
+          "name": "Press de pecho inclinado en máquina",
+          "alt": [
+            "Press banca inclinado con mancuernas"
+          ],
+          "rest": "75-90s",
+          "targets": [
+            "3x8-10 @RPE7",
+            "3x8-10 @RPE8",
+            "3x8-10 @RPE8",
+            "2x8 @RPE6"
+          ],
+          "how": [
+            "Asiento a una altura en la que las manijas queden a la altura del pecho alto.",
+            "Omóplatos juntos y apoyados en el respaldo.",
+            "Empujá hasta casi estirar los brazos y volvé lento hasta sentir el pecho estirado."
+          ],
+          "avoid": "Despegar los hombros del respaldo al empujar.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": null,
+          "name": "Aperturas en máquina",
+          "alt": [
+            "Aperturas en polea"
+          ],
+          "rest": "45-60s",
+          "targets": [
+            "3x12-15 @RPE7",
+            "3x12-15 @RPE8",
+            "3x12-15 @RPE8",
+            "2x12 (liviano)"
+          ],
+          "how": [
+            "Espalda apoyada, codos apenas doblados y a la altura del pecho.",
+            "Cerrá los brazos en arco hasta juntar las manos frente al pecho y apretá 1 s.",
+            "Abrí lento hasta sentir el estiramiento, sin pasar la línea de los hombros."
+          ],
+          "avoid": "Doblar y estirar los codos en cada rep: el movimiento es solo del hombro.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": null,
+          "name": "Elevación lateral con mancuernas",
+          "alt": null,
+          "rest": "45-60s",
+          "protocol": "Dropset en la última serie (S2–S3): al terminar bajá a la mancuerna anterior y seguí hasta casi el fallo",
+          "targets": [
+            "3x12-15 @RPE7",
+            "3x12-15 @RPE8 + dropset",
+            "3x12-15 @RPE8 + dropset",
+            "2x12 (liviano)"
+          ],
+          "how": [
+            "De pie, las mancuernas a los costados y los codos apenas doblados.",
+            "Subí los brazos hacia los costados hasta la altura de los hombros, guiando con los codos.",
+            "Bajá lento (2 s).",
+            "Dropset (S2–S3): al terminar la última serie, pasá a la mancuerna anterior y seguí hasta casi el fallo."
+          ],
+          "avoid": "Balancear el cuerpo o subir los hombros hacia las orejas.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": null,
+          "name": "Extensión de tríceps en polea",
+          "alt": [
+            "Extensión de tríceps con banda"
+          ],
+          "rest": "45-60s",
+          "unit": "kg",
+          "step": 5,
+          "targets": [
+            "3x12-15 @RPE7",
+            "3x12-15 @RPE8",
+            "3x12-15 @RPE8",
+            "2x12 (liviano)"
+          ],
+          "how": [
+            "De frente a la polea alta, barra recta o en V, codos pegados al cuerpo.",
+            "Estirá los brazos hacia abajo hasta el final y apretá el tríceps.",
+            "Subí lento hasta que los antebrazos queden paralelos al piso."
+          ],
+          "avoid": "Que los codos se separen del cuerpo o se vayan hacia adelante.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": null,
+          "name": "Press francés con mancuerna",
+          "alt": [
+            "Extensión de tríceps sobre la cabeza a una mano en polea"
+          ],
+          "rest": "45-60s",
+          "targets": [
+            "3x12-15 @RPE7",
+            "3x12-15 @RPE8",
+            "3x12-15 @RPE8",
+            "2x12 (liviano)"
+          ],
+          "how": [
+            "Acostada en el banco, una mancuerna en cada mano (o una sola con las dos manos) con los brazos estirados sobre el pecho.",
+            "Doblá los codos y bajá las mancuernas hacia los costados de la cabeza.",
+            "Estirá los brazos sin mover los codos de lugar."
+          ],
+          "avoid": "Abrir los codos hacia afuera o moverlos hacia la cara.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": "Core",
+          "name": "Plancha con desplazamiento lateral",
+          "alt": null,
+          "rest": "30-45s",
+          "noWeight": true,
+          "protocol": "Anti-extensión con movimiento. Se puede hacer en casa de noche",
+          "targets": [
+            "3x10 c/lado",
+            "3x12 c/lado",
+            "3x12 c/lado",
+            "2x10 c/lado"
+          ],
+          "how": [
+            "Plancha alta (brazos estirados), cuerpo en línea recta.",
+            "Desplazate hacia un costado moviendo mano y pie del mismo lado a la vez, unos pasos.",
+            "Volvé hacia el otro lado sin que la cadera se hunda ni se mueva de lado a lado."
+          ],
+          "avoid": "Que la cadera se hunda o suba en pico.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "label": "Mié · C",
+      "dayName": "Miércoles",
+      "weekday": 3,
+      "title": "Glúteo #2 — Sesgo Unilateral",
+      "type": "lower",
+      "warmup": "Sentadilla con banda por encima de rodillas 2x15 + puente con banda 1x15",
+      "exercises": [
+        {
+          "pattern": "Squat/Lunge (unilateral)",
+          "name": "Sentadilla búlgara en Smith",
+          "focus": true,
+          "alt": [
+            "Sentadilla búlgara"
+          ],
+          "rest": "90s",
+          "protocol": "Foco del bloque: acá sí se busca subir de peso y récord en S3 · peso en discos (sin contar la barra) · ciclo 4: S1 20 lb × 8, S3 30 lb × 7 → arrancá con ~20–25 lb",
+          "targets": [
+            "3x8-10 c/pierna @RPE7",
+            "3x6-8 c/pierna @RPE8 (+peso)",
+            "3x5-6 c/pierna @RPE9",
+            "2x8 c/pierna @RPE6"
+          ],
+          "how": [
+            "Banco detrás de la Smith, a una zancada larga; el empeine del pie de atrás apoyado.",
+            "Barra sobre la parte alta de la espalda.",
+            "Bajá recto hasta que la rodilla de atrás casi toque el piso; torso apenas inclinado para más glúteo.",
+            "Subí empujando con todo el pie de adelante, sobre todo el talón."
+          ],
+          "avoid": "Que la rodilla de adelante se vaya hacia adentro.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": "Thrust/Bridge (lockout)",
+          "name": "Hip thrust con barra libre + pulsos",
+          "alt": [
+            "Hip thrust con mancuerna en banco"
+          ],
+          "rest": "75-90s",
+          "protocol": "Pulsos al final de la serie (10 en S1–S2, 15 en S3) · ~15–20% menos peso que el Día A (en el ciclo 2: 175 lb × 10)",
+          "targets": [
+            "3x10-12 @RPE7 + 10 pulsos",
+            "3x10-12 @RPE8 + 10 pulsos",
+            "3x10-12 @RPE8 + 15 pulsos",
+            "2x10 @RPE6"
+          ],
+          "how": [
+            "Igual que el hip thrust: espalda alta en el banco y la barra sobre la cadera.",
+            "Hacé las reps completas, controladas.",
+            "Al terminar la última rep, quedate arriba y hacé los pulsos: subidas cortas de unos centímetros apretando el glúteo."
+          ],
+          "avoid": "Bajar del todo durante los pulsos o arquear la zona lumbar.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": "Hinge (unilateral)",
+          "name": "RDL búlgaro con mancuerna",
+          "alt": [
+            "RDL a una pierna (mancuernas)"
+          ],
+          "rest": "75-90s",
+          "protocol": "Pie de atrás en el banco · mancuerna en la mano del lado de la pierna apoyada, bajala hacia el pie que trabaja · ciclo 4: 40 lb × 10 en S3",
+          "targets": [
+            "3x8-10 c/pierna @RPE7",
+            "3x8-10 c/pierna @RPE8",
+            "3x8-10 c/pierna @RPE8",
+            "2x8 c/pierna @RPE6"
+          ],
+          "how": [
+            "Pie de atrás apoyado en el banco y la mancuerna en la mano del lado de esa pierna.",
+            "Con la rodilla de adelante apenas doblada, llevá la cadera hacia atrás y bajá la mancuerna hacia el pie que trabaja.",
+            "Bajá hasta sentir el estiramiento en el glúteo y el isquio, con la espalda recta.",
+            "Subí empujando la cadera hacia adelante y apretá el glúteo arriba."
+          ],
+          "avoid": "Redondear la espalda o girar la cadera hacia el lado de la mancuerna.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": "Abducción (transversal)",
+          "name": "Abducción de pie en polea",
+          "alt": [
+            "Abducción de pie con banda"
+          ],
+          "rest": "45-60s",
+          "unit": "kg",
+          "step": 5,
+          "targets": [
+            "3x15 c/pierna @RPE7",
+            "3x15 c/pierna @RPE8",
+            "3x15 c/pierna @RPE8",
+            "2x12 c/pierna (liviano)"
+          ],
+          "how": [
+            "Tobillera en la pierna de afuera, polea abajo, de costado a la máquina y agarrada para estabilizarte.",
+            "Llevá la pierna hacia afuera y un poco atrás, casi estirada, y apretá 1 s.",
+            "Volvé lento sin que la placa toque abajo."
+          ],
+          "avoid": "Inclinar el torso hacia el lado contrario para subir más la pierna.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": "Accesorio isquios",
+          "name": "Curl femoral sentado",
+          "alt": [
+            "Curl femoral acostado"
+          ],
+          "rest": "45-60s",
+          "unit": "kg",
+          "step": 5,
+          "targets": [
+            "3x12-15 @RPE7",
+            "3x12-15 @RPE8",
+            "3x12-15 @RPE8",
+            "2x12 (liviano)"
+          ],
+          "how": [
+            "Rodilla alineada con el eje de la máquina, el rodillo arriba de los talones y la almohadilla firme sobre los muslos.",
+            "Doblá las rodillas llevando los talones hacia abajo y atrás, y apretá 1 s.",
+            "Volvé lento hasta casi estirar."
+          ],
+          "avoid": "Despegar la cadera del asiento o soltar el peso de golpe.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": "Accesorio pantorrillas",
+          "name": "Elevación de talones sentado",
+          "alt": [
+            "Elevación de talones de pie"
+          ],
+          "rest": "45s",
+          "targets": [
+            "4x15-20 @RPE7",
+            "4x15-20 @RPE8",
+            "4x15-20 @RPE8",
+            "2x15 (liviano)"
+          ],
+          "how": [
+            "Rodillas debajo de la almohadilla y las puntas de los pies en el borde.",
+            "Bajá los talones hasta el máximo estiramiento.",
+            "Subí lo más alto posible y apretá 1 s."
+          ],
+          "avoid": "Rebotar o recortar el recorrido.",
+          "sets": [
+            4,
+            4,
+            4,
+            2
+          ]
+        },
+        {
+          "pattern": "Core",
+          "name": "Pallof press",
+          "alt": [
+            "Pallof press con banda"
+          ],
+          "rest": "30-45s",
+          "unit": "kg",
+          "step": 5,
+          "protocol": "Anti-rotación",
+          "targets": [
+            "3x12 c/lado @RPE7",
+            "3x12 c/lado @RPE8",
+            "3x12 c/lado @RPE8",
+            "2x10 c/lado (liviano)"
+          ],
+          "how": [
+            "De costado a la polea (a la altura del pecho), manija con las dos manos pegada al pecho.",
+            "Pies al ancho de la cadera, abdomen firme.",
+            "Estirá los brazos al frente, aguantá 2 s sin dejar que la polea te gire, y volvé."
+          ],
+          "avoid": "Girar el torso o la cadera hacia la polea.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "key": "D",
+      "label": "Jue · D",
+      "dayName": "Jueves",
+      "weekday": 4,
+      "title": "Tren Superior — Espalda y Bíceps",
+      "type": "upper",
+      "warmup": "Band pull-apart 2x15 + activación escapular",
+      "exercises": [
+        {
+          "pattern": null,
+          "name": "Jalón al pecho con agarre neutro",
+          "focus": true,
+          "alt": [
+            "Jalón al pecho"
+          ],
+          "rest": "90-120s",
+          "unit": "kg",
+          "step": 5,
+          "protocol": "Foco del bloque: acá sí se busca subir de peso y récord en S3 · ciclo 4: S1 30 kg × 8, S3 35 kg × 8·8·7",
+          "targets": [
+            "4x8-10 @RPE7",
+            "4x6-8 @RPE8 (+peso)",
+            "3x5-6 @RPE9",
+            "2x8 @RPE6"
+          ],
+          "how": [
+            "Agarre neutro (palmas enfrentadas), muslos firmes bajo los rodillos.",
+            "Tirá llevando los codos hacia abajo y atrás, hasta la parte alta del pecho.",
+            "Subí lento hasta estirar los brazos y los dorsales."
+          ],
+          "avoid": "Tirarte hacia atrás para bajar la barra.",
+          "sets": [
+            4,
+            4,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": null,
+          "name": "Remo T en máquina",
+          "alt": [
+            "Remo en polea baja (agarre V)",
+            "Remo con mancuerna apoyada en banco inclinado"
+          ],
+          "rest": "90s",
+          "protocol": "Peso en discos · ciclo 3: 40 lb × 8",
+          "targets": [
+            "3x8-10 @RPE7",
+            "3x8-10 @RPE8",
+            "3x8-10 @RPE8",
+            "2x8 @RPE6"
+          ],
+          "how": [
+            "Pecho apoyado en la almohadilla (si tiene) y agarre firme.",
+            "Tirá llevando los codos hacia atrás y juntando los omóplatos.",
+            "Bajá lento hasta estirar los brazos sin perder la postura."
+          ],
+          "avoid": "Tirar con impulso de la espalda baja o encoger los hombros.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": null,
+          "name": "Jalón unilateral en polea",
+          "alt": [
+            "Remo unilateral con mancuerna"
+          ],
+          "rest": "60-75s",
+          "unit": "kg",
+          "step": 5,
+          "protocol": "A una mano, de rodillas o sentada · ciclo 3: 25 kg × 9",
+          "targets": [
+            "3x10-12 c/lado @RPE7",
+            "3x10-12 c/lado @RPE8",
+            "3x10-12 c/lado @RPE8",
+            "2x10 c/lado (liviano)"
+          ],
+          "how": [
+            "Polea alta, manija en una mano, de rodillas o sentada de cara a la polea.",
+            "Tirá llevando el codo hacia abajo y hacia la cadera.",
+            "Subí lento hasta estirar del todo el dorsal."
+          ],
+          "avoid": "Girar el torso para tirar: el movimiento es del hombro y el codo.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": null,
+          "name": "Face pull",
+          "alt": [
+            "Face pull con banda"
+          ],
+          "rest": "45-60s",
+          "unit": "kg",
+          "step": 5,
+          "targets": [
+            "3x12-15 @RPE7",
+            "3x12-15 @RPE8",
+            "3x12-15 @RPE8",
+            "2x12 (liviano)"
+          ],
+          "how": [
+            "Polea a la altura de la cara, cuerda con las palmas hacia abajo.",
+            "Tirá hacia la cara separando las manos y llevando los codos altos y hacia atrás.",
+            "Apretá 1 s atrás (hombros y omóplatos) y volvé lento."
+          ],
+          "avoid": "Tirar con la espalda baja o bajar los codos.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": null,
+          "name": "Curl de bíceps en polea baja",
+          "alt": [
+            "Curl de bíceps con mancuernas"
+          ],
+          "rest": "45-60s",
+          "unit": "kg",
+          "step": 5,
+          "protocol": "Ciclo 2: 15 kg × 15",
+          "targets": [
+            "3x12-15 @RPE7",
+            "3x12-15 @RPE8",
+            "3x12-15 @RPE8",
+            "2x12 (liviano)"
+          ],
+          "how": [
+            "De frente a la polea baja, barra recta o cuerda, codos pegados al cuerpo.",
+            "Subí doblando los codos sin moverlos hacia adelante.",
+            "Bajá lento hasta estirar del todo."
+          ],
+          "avoid": "Balancear el cuerpo o adelantar los codos.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": null,
+          "name": "Curl concentrado con mancuerna",
+          "alt": null,
+          "rest": "45-60s",
+          "targets": [
+            "3x10-12 c/lado @RPE7",
+            "3x10-12 c/lado @RPE8",
+            "3x10-12 c/lado @RPE8",
+            "2x10 c/lado (liviano)"
+          ],
+          "how": [
+            "Sentada, codo apoyado en la parte interna del muslo.",
+            "Subí la mancuerna hacia el hombro girando un poco la palma hacia arriba y apretá 1 s.",
+            "Bajá lento hasta estirar del todo."
+          ],
+          "avoid": "Despegar el codo del muslo o ayudarte con el hombro.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": "Core",
+          "name": "Crunch en polea",
+          "alt": [
+            "Crunch con disco en el suelo"
+          ],
+          "rest": "30-45s",
+          "unit": "kg",
+          "step": 5,
+          "protocol": "Flexión",
+          "targets": [
+            "3x12-15 @RPE7",
+            "3x12-15 @RPE8",
+            "3x12-15 @RPE8",
+            "2x12 (liviano)"
+          ],
+          "how": [
+            "De rodillas frente a la polea alta, con la cuerda a los costados de la cabeza.",
+            "Enrollá el torso llevando los codos hacia los muslos; la cadera se queda quieta.",
+            "Volvé despacio hasta estirar el abdomen."
+          ],
+          "avoid": "Tirar con los brazos o sentarte sobre los talones para bajar.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "key": "E",
+      "label": "Sáb · E",
+      "dayName": "Sábado",
+      "weekday": 6,
+      "title": "Glúteo #3 — Metabólico/Lockout",
+      "type": "lower",
+      "warmup": "Monster walk 2x15 pasos + puente de glúteo con banda 2x15",
+      "exercises": [
+        {
+          "pattern": "Squat/Lunge (unilateral)",
+          "name": "Zancada reversa en Smith",
+          "alt": [
+            "Zancada reversa con déficit (mancuernas)",
+            "Prensa de piernas"
+          ],
+          "rest": "75-90s",
+          "protocol": "Paso largo atrás, torso apenas inclinado · peso en discos (sin contar la barra) · ciclo 4: 30 lb × 10",
+          "targets": [
+            "3x8-10 c/pierna @RPE7",
+            "3x8-10 c/pierna @RPE8",
+            "3x8-10 c/pierna @RPE8",
+            "2x8 c/pierna @RPE6"
+          ],
+          "how": [
+            "Barra en la espalda, pies juntos debajo de la barra.",
+            "Da un paso largo hacia atrás y bajá hasta que la rodilla de atrás casi toque el piso.",
+            "Subí empujando con el talón de adelante y volvé a juntar los pies."
+          ],
+          "avoid": "Que la rodilla de adelante se vaya hacia adentro o pasar el peso al pie de atrás.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": "Thrust/Bridge (unilateral)",
+          "name": "Hip thrust unipodal",
+          "alt": [
+            "Hip thrust unipodal con mancuerna"
+          ],
+          "rest": "75-90s",
+          "protocol": "Barra libre · ciclo 3: 140 lb × 8",
+          "targets": [
+            "3x10-12 c/pierna @RPE7",
+            "3x10-12 c/pierna @RPE8",
+            "3x10-12 c/pierna @RPE8",
+            "2x10 c/pierna (liviano)"
+          ],
+          "how": [
+            "Espalda alta en el banco, barra sobre la cadera y un solo pie apoyado, en el centro.",
+            "La otra pierna doblada en el aire.",
+            "Subí empujando con el talón hasta extender la cadera, sin que se incline hacia un lado.",
+            "Apretá el glúteo arriba y bajá controlado."
+          ],
+          "avoid": "Que la cadera se tuerza o caiga del lado de la pierna en el aire.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": "Hinge (horizontal)",
+          "name": "Hiperextensión (45°)",
+          "alt": [
+            "Buenos días en Smith"
+          ],
+          "rest": "60-75s",
+          "protocol": "Con énfasis en glúteo, disco abrazado al pecho",
+          "targets": [
+            "3x12-15 @RPE7",
+            "3x12-15 @RPE8",
+            "3x12-15 @RPE8",
+            "2x12 (liviano)"
+          ],
+          "how": [
+            "Cadera apenas por encima de la almohadilla, pies hacia afuera.",
+            "Espalda alta un poco redondeada, mentón hacia el pecho.",
+            "Subí empujando la cadera contra el apoyo y apretando el glúteo, hasta alinear el cuerpo."
+          ],
+          "avoid": "Arquear la zona lumbar al final: el movimiento lo hace la cadera.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": "Abducción/rotación",
+          "name": "Patada de glúteo en polea",
+          "alt": [
+            "Kickback en máquina de glúteo"
+          ],
+          "rest": "45-60s",
+          "unit": "kg",
+          "step": 5,
+          "protocol": "Dropset en la última serie (S2–S3): al terminar bajá una placa (~25%) y seguí sin descanso hasta casi el fallo",
+          "targets": [
+            "3x12-15 c/pierna @RPE7",
+            "3x12-15 c/pierna @RPE8 + dropset",
+            "3x12-15 c/pierna @RPE8 + dropset",
+            "2x12 c/pierna (liviano)"
+          ],
+          "how": [
+            "Tobillera, polea abajo, de frente a la máquina, torso apenas inclinado.",
+            "Llevá la pierna hacia atrás, casi estirada, y apretá el glúteo 1 s.",
+            "Volvé lento sin que la placa toque abajo.",
+            "Dropset (S2–S3): al terminar la última serie, bajá una placa y seguí hasta casi el fallo."
+          ],
+          "avoid": "Arquear la espalda para llevar la pierna más arriba.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": "Aducción (antagonista)",
+          "name": "Aducción en máquina",
+          "alt": [
+            "Plancha copenhague"
+          ],
+          "rest": "45-60s",
+          "targets": [
+            "3x15-20 @RPE7",
+            "3x15-20 @RPE8",
+            "3x15-20 @RPE8",
+            "2x15 (liviano)"
+          ],
+          "how": [
+            "Sentada, la espalda apoyada y las almohadillas en la parte interna de las rodillas.",
+            "Cerrá las piernas apretando 1 s.",
+            "Abrí lento hasta sentir el estiramiento."
+          ],
+          "avoid": "Dejar que las placas choquen al abrir.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": "Accesorio isquios",
+          "name": "Curl femoral arrodillado a una pierna (máquina)",
+          "alt": [
+            "Curl femoral sentado a una pierna"
+          ],
+          "rest": "45-60s",
+          "protocol": "Peso en discos · ciclo 3: 20 lb × 8",
+          "targets": [
+            "3x10-12 c/pierna @RPE7",
+            "3x10-12 c/pierna @RPE8",
+            "3x10-12 c/pierna @RPE8",
+            "2x10 c/pierna (liviano)"
+          ],
+          "how": [
+            "Rodilla apoyada en la almohadilla y el rodillo justo arriba del talón.",
+            "Doblá la rodilla llevando el talón hacia el glúteo y apretá 1 s.",
+            "Volvé lento hasta casi estirar."
+          ],
+          "avoid": "Levantar la cadera o arquear la espalda para subir el peso.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "pattern": "Core",
+          "name": "Bird dog",
+          "alt": null,
+          "rest": "30-45s",
+          "noWeight": true,
+          "protocol": "Anti-rotación. Se puede hacer en casa de noche",
+          "targets": [
+            "3x10 c/lado",
+            "3x12 c/lado",
+            "3x12 c/lado",
+            "2x10 c/lado"
+          ],
+          "how": [
+            "En cuatro apoyos, manos debajo de los hombros y rodillas debajo de la cadera.",
+            "Estirá un brazo hacia adelante y la pierna contraria hacia atrás, hasta quedar en línea.",
+            "Aguantá 2 s sin que la cadera se gire, y cambiá de lado."
+          ],
+          "avoid": "Arquear la espalda o girar la cadera al estirar la pierna.",
+          "sets": [
+            3,
+            3,
+            3,
+            2
+          ]
+        }
+      ]
+    }
+  ]
+}

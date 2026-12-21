@@ -71,6 +71,8 @@
         if (ex.avoid !== undefined && !isStr(ex.avoid)) errs.push(`${w}: avoid debe ser un texto (u omitirse)`);
         if (ex.noWeight !== undefined && ex.noWeight !== true) errs.push(`${w}: noWeight solo puede ser true (u omitirse)`);
         if (ex.fixedLoad !== undefined && ex.fixedLoad !== true) errs.push(`${w}: fixedLoad solo puede ser true (u omitirse)`);
+        if (ex.focus !== undefined && ex.focus !== true) errs.push(`${w}: focus solo puede ser true (u omitirse)`);
+        if (ex.focus && ex.noWeight) errs.push(`${w}: un ejercicio foco necesita peso (no puede ser noWeight)`);
         if (ex.unit !== undefined && ex.unit !== "lb" && ex.unit !== "kg") errs.push(`${w}: unit debe ser "lb" o "kg" (u omitirse)`);
         if (ex.step !== undefined && !(typeof ex.step === "number" && ex.step > 0)) errs.push(`${w}: step debe ser un número mayor que 0 (u omitirse)`);
         if (ex.step !== undefined && ex.unit === undefined) errs.push(`${w}: step necesita unit (el paso es en esa unidad)`);
@@ -484,12 +486,14 @@
 
   // Qué hace falta para superar el récord (más peso, o mismo peso con más reps), dicho en simple.
   // peak = semana pico (S3 o RPE 9): ahí se busca el récord; en S1–S2 se deja margen.
-  function recordNote(value, max, cur, peak, unit, scale) {
+  // quality = ejercicio en calidad: no se busca récord.
+  function recordNote(value, max, cur, peak, unit, scale, quality) {
     if (!max || !(max.weight > 0)) return "";
     const mw = max.weight, mr = max.topReps || 0;
     const rec = `${fmtNum(mw)} ${unit}${mr ? ` × ${mr}` : ""}`;
     if (value > mw) return `Con este peso ya superás tu récord (${rec}).`;
     if (value === mw) return `Con ${fmtNum(mw)} ${unit} × ${mr + 1} superás tu récord (${rec}).`;
+    if (quality) return `Tu récord es ${rec}. Este bloque va en calidad: se progresa con reps, sin buscar récord.`;
     if (peak) return `Esta es la semana para el récord (${rec}): hacé ${fmtNum(mw)} ${unit} × ${mr + 1} o subí a ${fmtNum(scale.next(mw))} ${unit}.`;
     return `Tu récord es ${rec}: se busca en la semana pico (S3); hoy toca dejar reps en reserva.`;
   }
@@ -500,6 +504,11 @@
   // lastSame: la misma semana de un ciclo anterior (S3 contra S3): la sugerencia apunta a superarla.
   function recommend(args) {
     const scale = args.scale || loadScale(null, args.unit, args.step);
+    if (args.quality && !args.fixedLoad) {
+      const q = recommendQuality({ ...args, scale });
+      if (q && q.mode !== "deload") q.record = recordNote(q.value, args.max, repRange(args.target), false, args.unit, scale, true);
+      return q;
+    }
     let r = recommendBase({ ...args, scale });
     if (!r || r.mode === "deload" || args.fixedLoad) return r;
     const cur = repRange(args.target), unit = args.unit, ls = args.lastSame;
@@ -628,6 +637,55 @@
       return r;
     }
     return null;
+  }
+
+  // ---------- Foco y calidad (ciclo 5 en adelante, pedido del 20/12/2026) ----------
+  // Una rutina con algún ejercicio `focus: true` reparte la progresión: los foco (2–3 por bloque) siguen la
+  // ola S1 → S3 y buscan récord; el resto va en "calidad": doble progresión pura, sin apurar el peso.
+  // Rutinas sin ningún foco (ciclos 1–4) siguen con la lógica de siempre.
+  function progressMode(routine, ex) {
+    if (!ex || ex.noWeight) return null;
+    const any = !!(routine && routine.days && routine.days.some((d) => d.exercises.some((e) => e.focus)));
+    if (!any) return null;
+    return ex.focus ? "focus" : "quality";
+  }
+
+  // En calidad, un escalón de 10% o más (mancuerna 30 → 35 lb, polea 5 → 10 kg) pide reps por encima del techo antes.
+  const QUALITY_JUMP = 0.1;
+  function qualityExtra(jump, slow) {
+    if (jump >= BIG_JUMP - 1e-9) return Math.min(6, Math.max(2, Math.round(jump * 10)) + (slow ? 1 : 0));
+    return jump >= QUALITY_JUMP - 1e-9 ? 2 : 0;
+  }
+
+  // Calidad: el peso sube solo si hiciste el techo del rango en TODAS las series (y, si marcaste el RPE,
+  // no costó más de lo pedido). Un escalón por vez, el menor posible. No sube por "(+peso)", por el ciclo
+  // anterior, por el +5% de S1 ni por un RPE marcado bajo.
+  function recommendQuality(args) {
+    const { target, prevTarget, week, prev, prevRec, lastS1, lastS1Target, unit, weekShort, scale: L, slow } = args;
+    if (isDeloadTarget(target) || !(prev || (week === 0 && lastS1))) return recommendBase(args);
+    const wk = (i) => (weekShort && weekShort[i] ? String(weekShort[i]).replace(/\s*\(.*\)\s*$/, "") : `S${i + 1}`);
+    const out = (value, base, mode, rDir, text) => ({ value, base, pct: pctDiff(value, base), mode,
+      goal: goalLabel(value > base ? "up" : value < base ? "down" : "same", rDir), text });
+    const cur = repRange(target);
+    // El techo se mide contra el rango que hiciste (la referencia), no contra el de esta semana.
+    const top = repRange(prev ? prevTarget : lastS1Target) || cur;
+    const ref = prev ? prev.weight : lastS1.weight;
+    const reps = prev ? repsNums(prevRec) : lastS1.repsArr || [];
+    const felt = prev ? loggedRpe(prevRec) : loggedRpe(lastS1);
+    const plan = prev ? rpeOf(prevTarget, prev.week) : rpeOf(lastS1Target, 0);
+    const when = prev ? `En ${wk(prev.week)}` : `En S1 del ciclo ${lastS1.cycle}`;
+    const did = reps.length ? `${when} hiciste ${fmtNum(ref)} × ${reps.join("·")}` : `${when} usaste ${fmtNum(ref)} ${unit}`;
+    if (!top || !reps.length)
+      return out(ref, ref, "reps", "up", `${did}: mismo peso y buscá ${top ? top.hi : "más"} reps en todas las series`);
+    if (felt != null && plan != null && felt > plan)
+      return out(ref, ref, "reps", "up", `${did} y lo marcaste RPE ${fmtNum(felt)} (más de lo pedido): mismo peso hasta que se sienta más liviano`);
+    if (!reps.every((x) => x >= top.hi))
+      return out(ref, ref, "reps", "up", `${did}: mismo peso; buscá ${top.hi} en todas antes de subir`);
+    const nxt = L.next(ref), jump = nxt / ref - 1, extra = qualityExtra(jump, slow);
+    if (extra && !reps.every((x) => x >= top.hi + extra))
+      return out(ref, ref, "reps", "up", `${did}: llegaste a ${top.hi}, pero subir a ${fmtNum(nxt)} ${unit} es +${pctDiff(nxt, ref)}%${slow ? " y este ejercicio progresa lento" : ""}: quedate en ${fmtNum(ref)} ${unit} y buscá ${top.hi + extra} en todas antes de subir`);
+    const lo = cur ? cur.lo : top.lo;
+    return out(nxt, ref, "up", "down", `${did}: ${extra ? `pasaste las ${top.hi + extra} reps en todas` : `llegaste a ${top.hi} en todas`}, subí a ${fmtNum(nxt)} ${unit} y volvé a ${lo} reps`);
   }
 
   // ---------- Historial de ciclos cerrados ----------
@@ -836,7 +894,7 @@
     dataKey, slotKey, ovrKey, parseSlotKey, effectiveName, slotName, slotProtocol, alts, normName,
     parseNum, roundStep, fmtNum, barWeight, calcBar, repsText, PLATES_LB, platesFor, rpeOf, projectWeight, loggedRpe, EQUIP, inferEquip, loadScale, dbCountOf, defaultDbCount, dbTotal, migrateData, isSlowLift, MAX_JUMP,
     LB_PER_KG, otherUnit, convert, toLb, round1, roundHalf, recUnit, cmpW,
-    collectRecords, findMax, prHistory, lastRecord, chrono, prevWeight, repRange, repsNums, lastCycleS1, recommend, goalLabel, exerciseIndex,
+    collectRecords, findMax, prHistory, lastRecord, chrono, prevWeight, repRange, repsNums, lastCycleS1, recommend, goalLabel, exerciseIndex, progressMode, QUALITY_JUMP,
     weekFromStart, autoDayKey,
     isoDate, parseDate, dayId, cycleStart, plannedDate, dayDate, dayStatus,
     buildCycleExport, buildBackup, checkBackup,

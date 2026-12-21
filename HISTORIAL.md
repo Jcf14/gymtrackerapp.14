@@ -1,6 +1,6 @@
 # HISTORIAL.md — Ciclos de entrenamiento
 
-> Orden: del más viejo al más reciente. Estado a 22/11/2026. Las fechas de los ciclos salen de los exports de la app (inicio cargado por mí).
+> Orden: del más viejo al más reciente. Estado a 20/12/2026. Las fechas de los ciclos salen de los exports de la app (inicio cargado por mí).
 > Donde no hay dato dice "no registrado": no inventar. Leer completo antes de generar un ciclo nuevo.
 
 ## Convenciones
@@ -92,9 +92,9 @@
 
 ---
 
-## Ciclo 4 — Programa Glúteo, Ciclo 4 (desde el 23/11/2026)
+## Ciclo 4 — Programa Glúteo, Ciclo 4 (23/11 – 19/12/2026)
 
-- **Estado:** en curso.
+- **Estado:** completado y cerrado en la app (20/12/2026).
 - **Enfoque:** prioridad tren inferior (glúteo mayor, medio y mínimo, isquios, cuádriceps, pantorrillas: "una pierna bien formada con glúteos parados y redondos"), sin descuidar espalda, brazos y hombros; pecho en mantenimiento. Pedí variar ejercicios e incluir variantes que usa Bret.
 - **Estructura:** A lun · B mar · C mié · D jue · E sáb. Sesiones de 60–75 min. S1–S3 progresión + S4 descarga. **3 dropsets** en S2–S3 (última serie): abducción con torso inclinado (A), laterales con mancuernas (B), patada en polea (E). Vacaciones previstas: S3 viernes/sábado (11–12/12) y S4 lunes/martes (14–15/12) → ajustar cuando se acerque.
 - **Ejercicios principales:**
@@ -110,36 +110,73 @@
   - Descansan: pirámide (no antes de ~4 meses), prensa, unipodal, face pull, remo T, curl con barra Z, rueda (quedan como alternativas algunos).
   - **Ajuste del 23/11** (después del Día A, antes de B–E): le pareció que repetía mucho de ciclos anteriores; pidió más unilateral y más polea, "sin inventar" (la primera propuesta cambiaba demasiado). Se cambiaron 5 ejercicios en su misma posición: press francés → extensión sobre la cabeza a una mano en polea · abducción de pie en polea → patada en polea en diagonal (45°) · reverse pec deck → elevación posterior a una mano en polea · curl en polea baja → curl bayesiano · curl femoral sentado → a una pierna. Criterio: rotar lo que se repetía 2–3 ciclos, mantener lo que tiene progresión (laterales con mancuernas).
   - Rechazados en la propuesta: plancha lateral con abducción de pierna (no me gusta). Pedí menos dropsets (de 6 a 3).
-- **Archivos:** `rutinas/ciclo-4.json` (= `ciclo-actual.json`).
+- **Cambios durante el ciclo** (renombrados en la app): aperturas en polea → **en máquina** · remo unilateral con mancuerna → **remo unilateral en máquina con disco** · posterior a una mano en polea → **reverse pec deck** · hip thrust B-stance → **hip thrust unipodal con mancuerna** · abducción acostada con mancuerna → **abducción de cadera de pie con disco**. Curl femoral acostado: máquina ocupada, lo hice sentado (S1) y sentado individual (S3).
+- **Picos (del export):**
+  - A: **Hip thrust 275 lb × 7·6·6·6 @RPE10 (S3)** (S1 245 × 4×7 · S2 255 × 4×8) · Smith pies adelante 85 lb × 3×6 (S3) · RDL búlgaro 40 lb × 3×10 (S3) · abducción torso inclinado 52 kg × 3×18 (S2) · extensión de cuádriceps 45 kg × 15·13·10 · talones de pie 140 lb × 3×12 · crunch en polea 40 kg × 3×10 @RPE10.
+  - B: Arnold 15 lb c/u × 3×15 · press inclinado mancuernas 25 lb c/u × 3×8 · aperturas en máquina 25 kg × 9·7·6 @RPE10 · laterales con mancuernas 10 lb c/u × 20·18·17 · laterales en polea 5 kg × 3×11 · tríceps con cuerda 15 kg × 20·17 · overhead a una mano en polea 5 kg × 3×8 (S3: press francés con mancuernas 10 lb c/u × 10·8·8) · patada de tríceps en polea 5 kg × 3×6.
+  - C: búlgara en Smith 30 lb (discos) × 3×7 (S3; S2 búlgara con mancuerna 35 lb × 3×10) · Kas glute bridge 205 lb × 3×10 · sumo con mancuerna 60 lb × 3×7 (S1 50 × 4×12) · patada diagonal 45° 10 kg × 3×15 · curl femoral (sentado) 25 kg × 3×15 (S1) · talones sentado 45 lb × 4×20 (S1).
+  - D: jalón agarre neutro 35 kg × 8·8·7 · remo polea V 30 kg × 9·7·7 @RPE10 · remo unilateral en máquina 35 lb × 3×10 · pullover en polea 20 kg × 3×10 · reverse pec deck 20 kg × 3×10 · curl bayesiano 5 kg × 3×12 · curl martillo 10 lb c/u × 3×15.
+  - E: zancada reversa en Smith 30 lb (discos) × 2×10 (S4, RPE8) · unipodal con mancuerna 30 lb × 3×12 · hiperextensión 25 lb × 3×12 (S2, marcada "no hecha" por cansancio) · patada en polea 20 kg × 3×12 · abducción de pie con disco 25 lb × 3×8 · curl femoral sentado a una pierna 15 kg × 3×10 · aducción 24 kg × 3×14.
+- **Cómo me fue:** "no fue tan buen bloque": varios días sin entrenar.
+  - **Hip thrust: nueva mejor marca, 275 × 7** (antes 260 × 9 en pirámide y 260 × 4 pesado), pero al RPE 10.
+  - **Días no hechos o movidos:** E de S1 (cita) · S2 desordenada (lunes no pude: martes E, miércoles B en casa, jueves A, viernes D en casa con mancuernas y ligas, C no se hizo) · E de S3 (viaje) · B, C y D de S4 (viaje). Smith de S2 con 3 series por cansancio menstrual.
+  - **Estancados todo el ciclo** (mismo peso, solo reps): Arnold 15, press inclinado 25, laterales 10, laterales en polea 5 kg, patada de tríceps 5 kg × 6, aperturas 25 kg, pullover, curl bayesiano 5 kg, curl martillo 10. Varios RPE 10 (hip thrust, remo, aperturas, crunch).
+  - Por tiempo quedaron sin hacer: crunch de S1–S2, leñador de S1 y S3, talones sentado de S3 (hizo aducción).
+- **Reflexión al cerrar (20/12/2026):** le preocupa que en todos los bloques se busque subir peso en S3 en *todos* los ejercicios. Bret prioriza un par de ejercicios por bloque para la carga progresiva; progresar en todo a la vez no se sostiene en un año. → Ver "Notas para el próximo ciclo".
+- **Archivos:** `rutinas/ciclo-4.json` · `exports/ciclo-4-export.json`.
 
 ---
 
-## Notas para el próximo ciclo (Ciclo 5)
+## Ciclo 5 — Programa Glúteo, Ciclo 5 (desde el 21/12/2026)
+
+- **Estado:** en curso.
+- **Enfoque:** **primer ciclo con foco + calidad** (pedido del 20/12/2026: "Bret se enfoca en un par de ejercicios por bloque; carga progresiva en todo, en un año, es insostenible"). Además: "la app me recomienda más peso sin siquiera mejorar en reps… en ejercicios con mancuerna no se puede mantener una progresión así".
+- **Estructura:** A lun · B mar · C mié · D jue · E sáb. **~60 min por sesión: 6 ejercicios + core por día** ("si con 60 min salimos bien con una rutina bien efectiva, dale").
+  - **⭐ Foco (2):** sentadilla búlgara en Smith (C) y jalón al pecho con agarre neutro (D). Siguen la ola S1 8-10 @RPE7 → S2 6-8 @RPE8 (+peso) → S3 5-6 @RPE9 (récord) → S4 descarga. El hip thrust descansa de ser foco ("ya lleva mucho subiendo").
+  - **Calidad (el resto):** mismo rango y RPE 7–8 en S1–S3, sin pico ni fallo, sin "(+peso)". El peso sube solo con el techo del rango en todas las series; saltos de 10% o más piden 2 reps extra antes (más en saltos de 20%+). La app lo aplica sola (ver CLAUDE.md §3.4).
+  - 3 dropsets (S2–S3): abducción en máquina (A), laterales (B), patada en polea (E).
+- **Ejercicios:**
+  - **A:** hip thrust con barra libre (calidad, sin pausa larga) · Smith con pies adelante · **RDL con barra** (vuelve con poco peso, ~55–65 lb; "podemos probar con barra y poco peso") · **abducción en máquina sentada** · extensión de cuádriceps · talones de pie · **dead bug**.
+  - **B:** **press militar con mancuernas** (rango 8-12) · **press de pecho inclinado en máquina** · aperturas en máquina · laterales con mancuernas (dropset) · **tríceps en polea (barra)** · **press francés con mancuerna** · **plancha con desplazamiento lateral**.
+  - **C:** **⭐ búlgara en Smith** · **hip thrust + pulsos** · RDL búlgaro con mancuerna ("super bien": se queda) · **abducción de pie en polea** · **curl femoral sentado** · talones sentado · **Pallof press**.
+  - **D:** **⭐ jalón con agarre neutro** · **remo T** · **jalón unilateral en polea** · **face pull** · **curl en polea baja** · **curl concentrado** · **crunch en polea**.
+  - **E:** zancada reversa en Smith · **hip thrust unipodal** (barra) · hiperextensión 45° · patada en polea (dropset) · aducción · **curl femoral arrodillado a una pierna** · **bird dog**.
+- **Cambios y por qué:** salen por tiempo la lateral en polea, la patada de tríceps, el pullover y el curl martillo (estancados o repetidos). Rotan los que se repitieron 2–3 ciclos. Le fue bien con el RDL búlgaro, el Kas glute bridge, búlgara/zancada en Smith y los dropsets.
+- **Fiestas:** probablemente no entrena el 25 y/o 26/12 ni el 1 y/o 2/1. El 25/12 y el 1/1 son viernes (descanso), así que lo que puede perderse es el **Día E de S1 (26/12) y de S2 (2/1)**; si puede, lo hace el domingo. El E no tiene foco.
+- **Cómo me fue:** no registrado (en curso).
+- **Archivos:** `rutinas/ciclo-5.json` (= `ciclo-actual.json`).
+
+---
+
+## Notas para el próximo ciclo (Ciclo 6)
 
 **Antes de generar**
-- Cerrar el ciclo 4 en la app y pasarme el export; resumirlo acá y sumar su hoja al Excel.
-- Preguntarle: molestias (sobre todo espalda), cómo le fue con el RDL búlgaro, el Kas glute bridge, búlgara/zancada en Smith y los dropsets, cómo quedaron las semanas de vacaciones, y qué quiere cambiar.
+- Cerrar el ciclo 5 en la app y pasarme el export; resumirlo acá y sumar su hoja al Excel.
+- Preguntarle: molestias (sobre todo espalda con el RDL con barra), qué le pareció foco + calidad (¿se sintió estancada o mejor recuperada?), si los 60 min alcanzaron, cómo se sintió volver al press militar y al hip thrust + pulsos.
+- **Elegir los 2 foco del ciclo 6** (rotar: no repetir búlgara ni jalón salvo que siga progresando claramente). Candidatos: hip thrust pesado (vuelve después de un bloque de calidad), Smith con pies adelante (estancada en 85–95 lb), peso muerto/RDL con barra (si la espalda responde), remo T o press militar en tren superior.
 
 **Qué conservar**
-- Estructura A–E, regla de tercios, S1–S4, RPE y descansos. Sesiones de 60–75 min (el Día B de 9 ejercicios entra).
+- Estructura A–E, regla de tercios, S1–S4, RPE y descansos. **~60 min: 6 ejercicios + core por día.**
+- **Foco + calidad:** 2 foco por bloque (ola S1 → S3 con récord); el resto en calidad. "(+peso)" solo en los foco.
 - Imprescindibles: búlgara, hip thrust con barra libre (nunca en Smith), Smith con pies adelante.
 - Prioridad tren inferior (glúteo medio/mínimo incluido); espalda, hombros y brazos bien trabajados; pecho en mantenimiento (2 ejercicios).
-- Core: al menos 2 días con peso.
+- Core: al menos 2 días con peso (ciclo 5: Pallof y crunch en polea).
 - Dropsets: pocos (≈3 por semana, solo máquinas/poleas, S2–S3).
 
 **Criterio de variedad (23/11):** punto intermedio: cambiar lo que se repitió 2–3 ciclos seguidos con variantes conocidas (otro ángulo, polea, unilateral); no reinventar la rutina entera. Le gustan la polea (tensión constante) y lo unilateral para espalda, hombros y brazos.
 
 **Qué rotar**
-- **Hinge con barra otra vez** (pedido): probar RDL o sumo con barra con poco peso y buena técnica; si molesta, volver a mancuerna.
-- **Hip thrust:** Día A pesado (con o sin pausa); Día C volver a pulsos o banda + pulsos; Día E unipodal. Pirámide no antes de ~marzo 2027.
-- **Abducción:** máquina sentada normal, banda de pie; kickback en máquina de glúteo.
-- **Espalda:** remo con barra (si la espalda lo permite), remo T, face pull.
+- **Hip thrust:** Día A pesado (con pausa otra vez); Día C Kas glute bridge o banda + pulsos; Día E B-stance. Pirámide no antes de ~marzo 2027.
+- **Abducción:** máquina con torso inclinado, banda de pie, patada en diagonal 45°, acostada de lado; kickback en máquina de glúteo (sin confirmar).
+- **Espalda:** remo en polea baja (V), remo unilateral, reverse pec deck, pullover.
+- **Brazos/hombro:** lateral en polea a una mano, Arnold, curl martillo, curl bayesiano, extensión con cuerda.
 - Ideas de Bret pendientes: B-stance RDL (kickstand), step-up con déficit, zancada cruzada (curtsy).
 
 **Cargas**
-- Comparar S1 contra S1. Referencias: hip thrust S1 215 × 10 (ciclo 2) y pico 260 × 9 (pirámide, ciclo 3).
+- Comparar S1 contra S1. Referencias: **hip thrust 275 × 7 (ciclo 4, RPE 10)** y S1 del ciclo 4 245 × 4×7.
 - **Techo de mancuernas para pares: 40 lb** (después hay de 50 y 60, salto muy grande). Para progresar en sentadillas y bisagras, usar Smith/barra/máquina o tempo/pausas.
+- Ejercicios chicos (laterales 10 lb, tríceps/bíceps en polea 5 kg): en calidad, primero muchas reps; la app pide 2–6 reps extra antes del salto.
 
 **Cosas por evaluar**
-- ¿Las vacaciones de S3–S4 obligaron a mover días o alargar el ciclo?
 - Sudoración y cansancio en días de pierna pesada: ¿sigue igual?
+- Ciclo 4: días perdidos por viajes y citas. Si se repite, evaluar un plan "semana corta" de 4 días.
