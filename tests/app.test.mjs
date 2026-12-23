@@ -64,7 +64,9 @@ async function boot({ storage = {}, routine = FIXTURE, published = [] } = {}) {
   const openCard = (idx) => click($$(".card-head")[idx]);
   // opciones de la hoja (alternativa, en casa, renombrar, no lo hice): viven en el menú ⋯ del encabezado
   const tool = (s) => { if (!$(s)) click(".more-btn"); click(s); };
-  return { w, $, $$, click, type, data, toast, goTo, openCard, errors, downloads, tool };
+  // equipo, unidad y barra: en el panel que abre el lápiz (se cierra con el check)
+  const setup = () => { const b = $("#sheet .setup-btn:not(.on)"); if (b) click(b); };
+  return { w, $, $$, click, type, data, toast, goTo, openCard, errors, downloads, tool, setup };
 }
 
 test("arranca sin errores, en modo claro, con la rutina del JSON", async () => {
@@ -201,8 +203,10 @@ test("sugerencias: (+peso) en S2 y 55% en descarga", async () => {
   assert.match(head().querySelector(".row-max").textContent, /Récord\s*215/);
   t.openCard(0);
   assert.match(t.$(".use-sug-btn").textContent, /Usar 230 lb/);
-  assert.match(t.$(".insight .why").textContent, /Más peso, menos reps/);
-  assert.match(t.$(".insight .rec-note").textContent, /ya superás tu récord \(215 lb\)/);
+  assert.match(t.$(".sug .sug-goal").textContent, /Más peso, menos reps/);
+  assert.match(t.$(".sug-meta").textContent, /Récord 215/, "el récord en la línea chica");
+  t.click(".ins-goal-btn");
+  assert.match(t.$(".sug .ins-rec").textContent, /Con este peso ya superás tu récord/);
   t.click(".use-sug-btn");
   assert.equal(t.$(".weight-input").value, "230");
   t.click(".save-entry-btn");
@@ -213,7 +217,8 @@ test("sugerencias: (+peso) en S2 y 55% en descarga", async () => {
   assert.match(t.$(".ex-sug").textContent, /130 lb −45% · Menos peso/);
   t.openCard(0);
   assert.match(t.$(".use-sug-btn").textContent, /Usar 130 lb/);
-  assert.match(t.$(".why").textContent, /Descarga/);
+  t.click(".ins-goal-btn");
+  assert.match(t.$(".sug .why").textContent, /Descarga/);
 });
 
 test("borradores sobreviven al re-render de otra tarjeta", async () => {
@@ -297,11 +302,11 @@ test("ejercicio con barra libre: discos por lado debajo del peso (barra 35 | 45)
   const t = await boot();
   t.goTo(0, "A"); t.openCard(0);
   t.type(".weight-input", "215");
-  assert.match(t.$(".ex-plate-hint").textContent, /^Por lado 90 → 45 \+ 45$/);
+  assert.equal(t.$(".ex-plate-hint").textContent, "45 + 45 por lado");
   t.click(".step-up-btn");
-  assert.match(t.$(".ex-plate-hint").textContent, /^Por lado 92,5 → 45 \+ 45 \+ 2,5$/);
-  t.click('.ex-plates-row .calc-bar-btn[data-bar="men"]');
-  assert.match(t.$(".ex-plate-hint").textContent, /^Por lado 87,5 → 45 \+ 35 \+ 5 \+ 2,5$/);
+  assert.equal(t.$(".ex-plate-hint").textContent, "45 + 45 + 2,5 por lado");
+  t.setup(); t.click('.ex-plates-row .calc-bar-btn[data-bar="men"]');
+  assert.equal(t.$(".ex-plate-hint").textContent, "45 + 35 + 5 + 2,5 por lado");
   // sin barra (búlgara con mancuernas) no hay discos
   t.openCard(1);
   assert.equal(t.$("#sheet .ex-sheet").dataset.ex, "A_1_w0", "la búlgara está abierta");
@@ -316,6 +321,7 @@ test("polea o máquina de pila (unit kg, step 5): arranca en kg y el − / + va 
   const t = await boot({ routine });
   t.goTo(0, "A"); t.openCard(1);
   const card = () => t.$("#sheet .ex-sheet");
+  t.setup();
   assert.ok(card().querySelector('.ex-unit-btn[data-unit="kg"]').classList.contains("active"), "kg por defecto en ese ejercicio");
   assert.equal(card().querySelector(".weight-box .unit").textContent, "kg");
   t.type("#sheet .weight-input", "12");
@@ -331,7 +337,7 @@ test("polea o máquina de pila (unit kg, step 5): arranca en kg y el − / + va 
   t.click("#sheet .step-up-btn");
   assert.equal(card().querySelector(".weight-input").value, "35", "va al siguiente peso posible de 5 en 5 lb");
   // los demás ejercicios siguen en lb
-  t.openCard(0);
+  t.openCard(0); t.setup();
   assert.ok(t.$('#sheet .ex-unit-btn[data-unit="lb"]').classList.contains("active"));
   assert.deepEqual(t.errors, []);
 });
@@ -340,13 +346,14 @@ const G_parse = (s) => Number(String(s).replace(",", "."));
 test("equipo editable en la tarjeta (sirve para la alternativa) y RPE real", async () => {
   const t = await boot();
   const change = (sel, value) => { const el = t.$(sel); el.value = value; el.dispatchEvent(new t.w.Event("change", { bubbles: true })); };
-  t.goTo(0, "A"); t.openCard(0);
+  t.goTo(0, "A"); t.openCard(0); t.setup();
   assert.equal(t.$(".equip-select").value, "barbell", "hip thrust con barra: Barra");
   assert.ok(t.$(".ex-plates-row"), "con barra hay discos");
   // la alternativa con mancuerna: deduce Mancuernas y no muestra discos
   t.tool(".alt-btn"); t.click(".use-alt-btn");
   t.openCard(0);
-  if (!t.$(".equip-select")) t.openCard(0);
+  if (!t.$(".ex-sheet")) t.openCard(0);
+  t.setup();
   assert.equal(t.$(".equip-select").value, "dumbbell");
   assert.equal(t.$(".ex-plates-row"), null);
   // la cambio a mano a Barra (y queda recordado para ese nombre)
@@ -372,16 +379,17 @@ test("mancuernas: anoto el peso de una, elijo 1 o 2 y muestra el total", async (
   const t = await boot({ routine });
   t.goTo(0, "A"); t.openCard(1);
   const card = () => t.$("#sheet .ex-sheet");
-  assert.match(card().querySelector(".weight-row .reg-label").textContent, /de una mancuerna/);
+  assert.match(card().querySelector(".weight-row .reg-label").textContent, /De una/);
+  t.setup();
   assert.equal(card().querySelector(".equip-select").value, "dumbbell");
   assert.ok(card().querySelector('.db-count-btn[data-n="2"]').classList.contains("active"), "con mancuernas: 2 por defecto");
   t.type("#sheet .weight-input", "25");
-  assert.equal(card().querySelector(".db-total").textContent, "Total 50 lb (2 × 25)");
+  assert.equal(card().querySelector(".db-total").textContent, " · total 50 lb");
   // el + va al siguiente par que existe: 35 → 40 → 50
   t.type("#sheet .weight-input", "40");
   t.click("#sheet .step-up-btn");
   assert.equal(card().querySelector(".weight-input").value, "50");
-  assert.equal(card().querySelector(".db-total").textContent, "Total 100 lb (2 × 50)");
+  assert.equal(card().querySelector(".db-total").textContent, " · total 100 lb");
   // con una sola mancuerna no hay total aparte
   t.click('#sheet .db-count-btn[data-n="1"]');
   assert.equal(card().querySelector(".db-total").textContent, "");
@@ -566,7 +574,7 @@ test("peso con − / + y aviso de nuevo récord", async () => {
 
 test("lb/kg por ejercicio: convierte, guarda la unidad y muestra la equivalencia", async () => {
   const t = await boot();
-  t.goTo(0, "A"); t.openCard(0);
+  t.goTo(0, "A"); t.openCard(0); t.setup();
   assert.ok(t.$('.ex-unit-btn[data-unit="lb"]').classList.contains("active"), "lb por defecto");
   t.type(".weight-input", "215");
   assert.match(t.$(".conv-hint").textContent, /≈ 98 kg/, "equivalencia redondeada a entero");
@@ -587,7 +595,7 @@ test("lb/kg por ejercicio: convierte, guarda la unidad y muestra la equivalencia
   t.goTo(1, "A");
   assert.match(t.$(".ex-sug").textContent, /107,5 kg/);
   // otro ejercicio sigue en lb
-  t.openCard(1);
+  t.openCard(1); t.setup();
   assert.ok(t.$('#sheet .ex-unit-btn[data-unit="lb"]').classList.contains("active"));
   // la calculadora usa la barra en kg
   t.openCard(0); t.click(".calc-toggle-btn");
@@ -1032,9 +1040,9 @@ test("foco y calidad: estrella en la fila, chip en la hoja y la calidad no apura
   t.click(".save-entry-btn");
   t.goTo(1, "A");
   assert.match(t.$$(".card")[0].querySelector(".cs-sug").textContent, /215 lb.*Más reps/);
-  t.openCard(0);
-  assert.match(t.$(".insight .why").textContent, /buscá 10 en todas antes de subir/);
-  assert.match(t.$(".insight .rec-note").textContent, /Con 215 lb × 10 superás tu récord/);
+  t.openCard(0); t.click(".ins-goal-btn");
+  assert.match(t.$(".sug .why").textContent, /buscá 10 en todas antes de subir/);
+  assert.match(t.$(".sug .ins-rec").textContent, /Con 215 lb × 10 superás tu récord/);
   assert.deepEqual(t.errors, []);
 });
 
@@ -1118,43 +1126,29 @@ test("en casa: todo el día o un ejercicio; cuenta para el día, no para récord
 test("series de aproximación en el primer ejercicio con barra: se arman sobre el peso escrito", async () => {
   const t = await boot();
   t.goTo(0, "A"); t.openCard(0);
-  assert.ok(t.$(".ramp:not([open])"), "plegada: el registro queda a la vista");
-  assert.match(t.$(".ramp").textContent, /Escribí el peso de trabajo/);
+  assert.ok(t.$(".ramp-pill").hidden && !t.$(".ramp-pop"), "sin peso todavía, la pastilla no se ve");
+  t.click(".ramp-pill");                                     // aunque se abra, sin peso las series siguen ocultas
+  assert.ok(t.$(".ramp-pop").hidden);
+  t.click(".ramp-pill");
   t.type(".weight-input", "245");
-  assert.equal(t.$(".ramp-sum").textContent, "35 → 125 → 175 → 215", "el título resume la escalera");
+  assert.ok(!t.$(".ramp-pill").hidden, "al escribir el peso aparece");
+  assert.equal(t.$("[data-ramp-sum]").textContent, "125 → 175", "la pastilla resume la escalera");
+  t.click(".ramp-pill");
+  assert.ok(t.$(".ramp-pill.on") && t.$(".ramp-pop"), "al tocarla se despliega");
   const rows = () => t.$$(".ramp-list li").map((li) => li.textContent.replace(/\s+/g, " ").trim());
-  assert.deepEqual(rows(), ["1 Barra sola × 10 35 lb", "2 125 lb × 8 45 por lado", "3 175 lb × 5 45 + 25 por lado", "4 215 lb × 3 45 + 45 por lado", "245 lb series de trabajo"]);
-  // abierta a mano, sigue abierta después de un re-render (cambiar la barra)
-  t.$(".ramp summary").click(); t.$(".ramp").open = true;
-  t.click('.calc-bar-btn[data-bar="men"]');                 // con la barra de 45 cambia la escalera
-  assert.ok(t.$(".ramp[open]"));
-  assert.match(rows()[0], /45 lb/);
+  assert.deepEqual(rows(), ["1 125 lb × 6 45 por lado", "2 175 lb × 3 45 + 25 por lado", "245 lb series de trabajo"]);
+  // abierta, sigue abierta después de un re-render (cambiar la barra)
+  t.setup(); t.click('.calc-bar-btn[data-bar="men"]');      // con la barra de 45 cambia la escalera
+  assert.ok(t.$(".ramp-pop"));
+  assert.match(rows()[0], /por lado/);
   // el segundo ejercicio (búlgara, sin barra) no la lleva
   t.click(".close-settings-btn"); t.openCard(1);
-  assert.equal(t.$(".ramp"), null);
+  assert.equal(t.$(".ramp-pill"), null);
   // en S2 sale sobre el peso sugerido, sin escribir nada
   t.click(".close-settings-btn"); t.openCard(0); t.click(".save-entry-btn");
   t.goTo(1, "A"); t.openCard(0);
+  if (!t.$(".ramp-pop")) t.click(".ramp-pill");
   assert.match(t.$(".ramp-work").textContent, new RegExp(`${t.$(".use-sug-btn").dataset.value} lb`));
-  assert.deepEqual(t.errors, []);
-});
-
-test("la vez pasada: junto al registro, la última marca de ese ejercicio (y en core, las reps)", async () => {
-  const t = await boot();
-  t.goTo(0, "A"); t.openCard(0);
-  assert.equal(t.$(".last-time"), null, "sin marcas anteriores no hay línea");
-  t.type(".weight-input", "215");
-  t.$(".reps-same-check").checked = false;
-  t.$(".reps-same-check").dispatchEvent(new t.w.Event("change", { bubbles: true }));
-  t.$$(".rep-input").forEach((el, i) => { el.value = String(10 - i); el.dispatchEvent(new t.w.Event("input", { bubbles: true })); });
-  t.click(".save-entry-btn");
-  t.openCard(2);                                              // core sin peso (al guardar, la hoja ya se cerró)
-  t.type(".reps-same-input", "12"); t.click(".save-entry-btn");
-  t.goTo(1, "A"); t.openCard(0);
-  const line = () => t.$(".last-time").textContent.replace(/\s+/g, " ");
-  assert.match(line(), /La vez pasada S1 · .* · 215 lb × 10·9·8·7/);
-  t.click(".close-settings-btn"); t.openCard(2);
-  assert.match(line(), /S1 · 3×12 reps/);
   assert.deepEqual(t.errors, []);
 });
 
@@ -1232,5 +1226,31 @@ test("cambio entre días: hago hoy la zancada del miércoles y la búlgara pasa 
   assert.deepEqual(t.data().meta.swaps, {});
   assert.match(t.$$(".card")[0].querySelector(".ex-name").textContent, /Zancada reversa en Smith/);
   assert.match(t.$('.day-btn[data-day="C"] small').textContent, /1\/2/);
+  assert.deepEqual(t.errors, []);
+});
+
+test("hoja estilo C: sugerido en una línea, porqué al tocarlo, equipo con lápiz y check", async () => {
+  const t = await boot();
+  t.goTo(0, "A"); t.openCard(0); t.type(".weight-input", "215"); t.type(".reps-same-input", "10"); t.click(".save-entry-btn");
+  t.goTo(1, "A"); t.openCard(0);
+  assert.ok(t.$(".sug .sug-top .use-sug-btn"), "el sugerido y Usar en una línea");
+  assert.equal(t.$(".sug .why"), null, "el porqué arranca escondido");
+  assert.match(t.$(".sug-meta").textContent, /Récord 215 × 10/, "el récord a la vista en la línea chica");
+  assert.match(t.$(".sug-meta").textContent, /→/, "y la aproximación");
+  t.click(".ins-goal-btn");
+  assert.match(t.$(".sug .why").textContent, /S1/);
+  // equipo y unidad: una línea con lápiz; el panel se abre con el lápiz y se cierra con el check
+  assert.equal(t.$(".setup-panel"), null);
+  assert.equal(t.$(".setup-sum").textContent, "Barra de 35 lb · lb");
+  assert.match(t.$(".setup-btn").getAttribute("aria-label"), /Editar/);
+  t.setup();
+  assert.ok(t.$(".setup-panel .equip-select") && t.$(".setup-btn.on"), "abierto: desplegable de equipo y check");
+  t.click('.calc-bar-btn[data-bar="men"]');
+  assert.equal(t.$(".setup-sum").textContent, "Barra de 45 lb · lb", "el resumen sigue lo elegido");
+  assert.ok(t.$(".setup-panel") && t.$(".sug .why"), "abiertos, siguen abiertos tras re-render");
+  t.type(".weight-input", "225");
+  assert.equal(t.$(".ex-plate-hint").textContent, "45 + 45 por lado", "los discos, como subtítulo de Peso");
+  t.click(".setup-btn.on");
+  assert.equal(t.$(".setup-panel"), null, "el check lo cierra");
   assert.deepEqual(t.errors, []);
 });

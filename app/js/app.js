@@ -289,14 +289,22 @@
     const last = G.lastRecord(withCount);
     return (last && last.dbCount) || G.defaultDbCount(name);
   }
-  const dbTotalTxt = (d) => { const w = G.parseNum(d.weight); return w > 0 && d.dbCount > 1 ? `Total ${fmt(w * d.dbCount)} ${d.unit} (${d.dbCount} × ${fmt(w)})` : ""; };
+  const dbTotalTxt = (d) => { const w = G.parseNum(d.weight); return w > 0 && d.dbCount > 1 ? ` · total ${fmt(w * d.dbCount)} ${d.unit}` : ""; };
   function refreshDbTotal(k) {
     const el = document.querySelector(`[data-dbtotal="${k}"]`), d = S.drafts[k];
     if (el && d) el.textContent = dbTotalTxt(d);
   }
   // Con barra o máquina con discos, debajo del peso van los discos por lado.
   const usesPlates = (ex, name) => { const e = G.EQUIP[equipOf(ex, name)]; return !!(e && e.plates); };
-  const exPlatesTxt = (d) => plateTxt(d.weight, d.unit, d.calcBar);
+  // Subtítulo de "Peso" (estilo C, 22/12/2026): "45 + 45 + 10 por lado"
+  function exPlatesTxt(d) {
+    const t = G.parseNum(d.weight), b = BAR_LB[d.calcBar] ?? 35;
+    if (d.unit !== "lb" || !(t > 0)) return "";
+    if (t <= b) return t === b ? "Solo la barra" : "";
+    const pf = G.platesFor(t, b);
+    if (!pf) return "";
+    return `${pf.plates.length ? pf.plates.map(fmt).join(" + ") : "Sin discos"} por lado${pf.rest > 0 ? ` · faltan ${fmt(pf.rest)}` : ""}`;
+  }
   function refreshExPlates(k) {
     const el = document.querySelector(`[data-plates="${k}-w"]`), d = S.drafts[k];
     if (el && d) el.textContent = exPlatesTxt(d);
@@ -304,6 +312,9 @@
     if (ramp && d) ramp.innerHTML = rampList(k, d);
     const sum = document.querySelector(`[data-ramp-sum="${k}"]`);
     if (sum && d) sum.textContent = rampSummary(k, d);
+    // Sin peso (o sin escalera posible) la pastilla y las series se esconden: aparecen al escribir el peso.
+    const has = !!(d && rampSummary(k, d));
+    document.querySelectorAll(`[data-ramp-box="${k}"]`).forEach((el) => { el.hidden = !has; });
   }
 
   // ---------- Series de aproximación (22/12/2026) ----------
@@ -322,7 +333,7 @@
     if (!(work > 0) || d.unit !== "lb") return { work, sets: null };
     return { work, sets: G.rampSets(work, BAR_LB[d.calcBar] ?? 35, "lb", G.isDeloadTarget(ex.targets[p.week])) };
   }
-  // Resumen en el título plegado: "35 → 125 → 175 → 215"
+  // Resumen en el título plegado: "125 → 175"
   function rampSummary(k, d) {
     const { sets } = rampOf(k, d);
     return sets && sets.length ? sets.map((s) => fmt(s.weight)).join(" → ") : "";
@@ -336,16 +347,6 @@
         <span class="ramp-w num">${s.empty ? "Barra sola" : `${fmt(s.weight)} lb`}</span> <span class="ramp-r">× ${s.reps}</span>
         <span class="ramp-p">${s.empty ? `${fmt(s.weight)} lb` : s.plates && s.plates.plates.length ? `${s.plates.plates.map(fmt).join(" + ")} <small>por lado</small>` : ""}</span></li>`).join("")}
       <li class="ramp-work"><span class="ramp-n">${icon("target")}</span><span class="ramp-w num">${fmt(work)} lb</span> <span class="ramp-r">series de trabajo</span><span class="ramp-p"></span></li></ol>`;
-  }
-  function renderRamp(k, d, ex, idx, name, rec, sug) {
-    if (!rampApplies(ex, idx, name, rec)) return "";
-    d.rampBase = sug && !sug.setWeights ? sug.value : "";
-    // plegada por defecto (el registro queda a la vista); el título ya muestra la escalera
-    return `<details class="ramp"${d.rampOpen ? " open" : ""}>
-      <summary data-action="ramp-toggle" data-k="${k}">${icon("layers")}<span class="ramp-title">Aproximación</span><span class="ramp-sum num" data-ramp-sum="${k}">${esc(rampSummary(k, d))}</span>${icon("chevron").replace('class="ic"', 'class="ic chev"')}</summary>
-      <div data-ramp="${k}">${rampList(k, d)}</div>
-      <p class="ramp-hint">No cuentan como series de trabajo. Rápidas y sin cansarte: ~60 s de descanso entre cada una y 2 min antes de la primera serie de trabajo.</p>
-    </details>`;
   }
   const EX_SKIP_REASONS = ["Sin tiempo", "Máquina ocupada", "Cansancio", "Molestia", "Otro"];
 
@@ -713,9 +714,8 @@
         <div class="sheet-grabber"></div>
         <div class="ex-sheet-head">
           <div class="ex-sheet-title">
-            <div class="eyebrow">${esc(ex.pattern || (day.type === "upper" ? "Tren superior" : "Pierna"))}</div>
             <h2>${esc(home ? G.homeName(rec, ex, name) : name)}</h2>
-            <div class="ex-sheet-meta">${home ? `<span class="ex-chip home">${icon("home")}En casa</span>` : modeChip(r, ex)}<span class="ex-chip today">${esc(prettyTarget(ex.targets[w]))}</span><span class="ex-chip">${icon("clock")}${esc(ex.rest)}</span>${rec && rec.completed ? `<span class="ex-chip ok">${icon("check")}Listo</span>` : ""}</div>
+            <p class="ex-sheet-meta">${home ? `<span class="ex-chip home">${icon("home")}En casa</span>` : ""}<b class="ex-chip today">${esc(prettyTarget(ex.targets[w]))}</b><span class="ex-chip">${esc(ex.rest)}</span>${home ? "" : modeChip(r, ex)}${rec && rec.completed ? `<span class="ex-chip ok">${icon("check")}Listo</span>` : ""}</p>
           </div>
           <div class="ex-head-btns">
             <button class="icon-btn more-btn${S.exMore ? " on" : ""}" data-action="toggle-more" aria-expanded="${!!S.exMore}" aria-label="Más opciones: alternativa, en casa, renombrar, no lo hice">${icon("more")}</button>
@@ -766,29 +766,6 @@
       <button class="link-row ex-hist-btn" data-action="ex-history" data-k="${k}">${icon("chart")}<span>Ver historial completo</span>${icon("chevron")}</button>`;
   }
 
-  // "La vez pasada" (22/12/2026): la última marca de este ejercicio antes de esta semana, junto a los campos.
-  // Con peso: de todos los ciclos (lo de casa no cuenta). Sin peso (core): la última semana de este ciclo con reps.
-  function lastTimeLine(day, ex, idx, w, name, home) {
-    if (home) return "";
-    const short = (ws) => esc(splitWeek(ws || "")[0]);
-    let txt = "";
-    if (ex.noWeight) {
-      for (let pw = w - 1; pw >= 0 && !txt; pw--) {
-        const r = S.data[G.slotKey(day.key, idx, pw)];
-        if (r && !r.skipped && !G.isHome(r) && hasReps(r)) txt = `<b>${short(routine().weekShort[pw])}</b> · ${esc(G.repsText(r))} reps`;
-      }
-    } else {
-      const before = recordsOf(name).filter((r) => r.cycle < S.cycle || (r.cycle === S.cycle && r.week < w));
-      const r = G.lastRecord(before);
-      if (r) {
-        const when = r.cycle === S.cycle ? short(r.weekShort) : `Ciclo ${r.cycle} · ${short(r.weekShort)}`;
-        const wt = r.setWeights && r.setWeights.length ? r.setWeights.map((x) => fmt(G.parseNum(x) || 0)).join(" · ") : fmt(r.weight);
-        txt = `<b>${when}</b>${r.date ? ` · ${fmtDate(r.date, { day: "numeric", month: "short" })}` : ""} · <span class="num">${wt} ${r.unit}${r.dbCount === 2 ? " c/u" : ""}</span>${r.reps ? ` × ${esc(r.reps)}` : ""}${r.rpe != null ? ` · RPE ${r.rpe}` : ""}`;
-      }
-    }
-    return txt ? `<p class="last-time">${icon("refresh")}<span><span class="last-lbl">La vez pasada</span> ${txt}</span></p>` : "";
-  }
-
   function renderCardBody(day, ex, idx, k, rec, name, info) {
     const w = S.week;
     const sets = ex.sets[w];
@@ -817,13 +794,28 @@
           <div class="row-btns"><button class="chip-btn solid use-home-btn" data-action="use-home" data-k="${k}">Hacer en casa esta semana</button>
             <button class="chip-btn" data-action="toggle-home" data-k="${k}">Cancelar</button></div></div>`;
 
-    const insight = home || ex.noWeight ? "" : sug
-      ? `<div class="insight ${sug.mode}">
-          <p class="why">${icon("info")}<span><b>${esc(sug.goal)}.</b> ${esc(sug.text)}</span></p>
-          ${sug.record ? `<p class="rec-note">${icon("trophy")}<span>${esc(sug.record)}</span></p>` : ""}
-          <button class="use-sug-btn" data-action="use-suggestion" data-k="${k}" data-value="${sug.value}"${sug.setWeights ? ` data-setweights="${sug.setWeights.join(",")}"` : ""}>Usar ${sug.setWeights ? sug.setWeights.map(fmt).join(" · ") : fmt(sug.value)} ${u}</button>
-        </div>`
-      : `<div class="insight none"><p class="why">${icon("info")}<span>Sin registros de este ejercicio: elegí un peso que te deje en el RPE pedido y ajustá con la 1ª serie.</span></p></div>`;
+    // Sugerido (22/12/2026, estilo C): una línea con el objetivo y "Usar"; debajo, chico, el récord y la
+    // aproximación, una pastilla que despliega las series ahí mismo. Tocar el objetivo muestra el porqué.
+    const best = info && info.max;
+    const recShort = (t) => String(t).replace(/\s*\([^)]*\)\.?\s*$/, "").replace(/\.\s*$/, "");
+    const rampOn = !(rec && rec.skipped) && rampApplies(ex, idx, name, rec);
+    if (rampOn) d.rampBase = sug && !sug.setWeights ? sug.value : "";
+    const useBtn = sug ? `<button class="use-sug-btn" data-action="use-suggestion" data-k="${k}" data-value="${sug.value}"${sug.setWeights ? ` data-setweights="${sug.setWeights.join(",")}"` : ""}>Usar ${sug.setWeights ? sug.setWeights.map(fmt).join(" · ") : fmt(sug.value)} ${u}</button>` : "";
+    const recTxt = best ? `<span class="sug-rec">${icon("trophy")}Récord <span class="num">${fmt(best.weight)}${best.topReps ? ` × ${best.topReps}` : ""}</span></span>` : "";
+    const rampHas = rampOn && !!rampSummary(k, d);
+    const rampPill = rampOn ? `<button class="ramp-pill${d.rampOpen ? " on" : ""}" data-ramp-box="${k}"${rampHas ? "" : " hidden"} data-action="ramp-toggle" data-k="${k}" aria-expanded="${!!d.rampOpen}" aria-label="Series de aproximación">${icon("layers")}<span class="num" data-ramp-sum="${k}">${esc(rampSummary(k, d))}</span></button>` : "";
+    const why = !d.whyOpen ? "" : `<p class="why sug-why">${sug ? `${esc(sug.text)}${/[.!?]$/.test(sug.text) ? "" : "."}` : "Elegí un peso que te deje en el RPE pedido y ajustá con la 1ª serie."}${sug && sug.record ? ` <span class="ins-rec">${esc(recShort(sug.record))}.</span>` : ""}</p>`;
+    const rampPop = rampOn && d.rampOpen ? `<div class="ramp-pop" data-ramp-box="${k}"${rampHas ? "" : " hidden"}><div data-ramp="${k}">${rampList(k, d)}</div>
+        <p class="ramp-hint">Rápidas, ~60 s entre cada una. No cuentan como series de trabajo.</p></div>` : "";
+    // Sin sugerencia no hay línea de objetivo: "Calibrá con la 1ª serie" va chiquito debajo de "Peso".
+    const insight = home || ex.noWeight || !(sug || recTxt || rampOn) ? "" : `<div class="sug${sug ? ` ${sug.mode}` : " none"}">
+        ${sug ? `<div class="sug-top">
+          <button class="sug-goal ins-goal-btn" data-action="why-toggle" data-k="${k}" aria-expanded="${!!d.whyOpen}">${esc(sug.goal)}${icon("info")}</button>
+          ${useBtn}
+        </div>` : ""}
+        ${recTxt || rampPill ? `<div class="sug-meta">${recTxt}${rampPill}</div>` : ""}
+        ${sug ? why : ""}${rampPop}
+      </div>`;
     const altBox = !((d.altOpen || altUsed) && showAlt) ? "" : altUsed
       ? `<div class="alt-box"><b>Esta semana hacés la alternativa</b>${esc(name)}
           <div class="row-btns"><button class="chip-btn undo-alt-btn" data-action="undo-alt" data-k="${k}">Volver a ${esc(baseName)}</button></div></div>`
@@ -849,8 +841,12 @@
           `<input class="num-input rep-input" inputmode="numeric" data-field="rep" data-i="${i}" data-k="${k}" value="${esc(d.reps[i])}" placeholder="S${i + 1}" aria-label="Reps serie ${i + 1}">`).join("");
 
     const wNow = G.parseNum(d.weight);
-    const hints = `<span class="weight-hints">${d.weightMode === "perSide" && d.perSideDisplay != null
-      ? `<span class="perside-hint">${fmt(d.perSideDisplay)} ${u} por lado + barra · </span>` : ""}<span class="conv-hint">${wNow > 0 ? convTxt(wNow, u) : ""}</span></span>`;
+    const platesOn = !noW && u === "lb" && usesPlates(ex, name);
+    const dbOn = !noW && isDumbbell(ex, name);
+    const wSub = (noW ? "opcional" : platesOn ? `<span class="ex-plate-hint" data-plates="${k}-w">${esc(exPlatesTxt(d))}</span>`
+      : dbOn ? `De una<span class="db-total" data-dbtotal="${k}">${esc(dbTotalTxt(d))}</span>` : "")
+      + `<span class="conv-hint"${platesOn || dbOn || noW ? " hidden" : ""}>${wNow > 0 ? convTxt(wNow, u) : ""}</span>`
+      + (noW || home || sug ? "" : `<span class="w-calib">Calibrá con la 1ª serie</span>`);
     const unitSeg = `<div class="seg mini unit-toggle" role="group" aria-label="Unidad de este ejercicio">${["lb", "kg"].map((x) =>
       `<button class="seg-btn ex-unit-btn${u === x ? " active" : ""}" data-action="set-ex-unit" data-unit="${x}" data-k="${k}">${x}</button>`).join("")}</div>`;
 
@@ -892,13 +888,9 @@
           <div class="row-btns"><button class="chip-btn solid save-skip-ex-btn" data-action="save-skip-ex" data-k="${k}">Marcar como no hecho</button>
             <button class="chip-btn" data-action="toggle-skip-ex" data-k="${k}">Cancelar</button></div></div>` : ""}
       ${insight}
-      ${rec && rec.skipped ? "" : renderRamp(k, d, ex, idx, name, rec, sug)}
-      ${ex.perSetWeight && !home ? renderSetRows(ex, k, d, sets, u, unitSeg, lastTimeLine(day, ex, idx, w, name, home)) : `<div class="reg">
-        <div class="reg-title">Registro de hoy</div>
-        ${lastTimeLine(day, ex, idx, w, name, home)}
-        ${noW ? "" : renderEquipRow(ex, name, k)}
+      ${ex.perSetWeight && !home ? renderSetRows(ex, k, d, sets, u, unitSeg) : `<div class="reg">
         <div class="reg-row weight-row">
-          <span class="reg-label">Peso${noW ? "<small>opcional</small>" : isDumbbell(ex, name) ? "<small>de una mancuerna</small>" : ""}</span>
+          <span class="reg-label">Peso<small class="w-sub">${wSub}</small></span>
           <div class="reg-ctrl">
             <div class="stepper">
               <button class="step-btn step-down-btn" data-action="step-weight" data-dir="-1" data-k="${k}" aria-label="Bajar peso">−</button>
@@ -908,17 +900,11 @@
               </div>
               <button class="step-btn step-up-btn" data-action="step-weight" data-dir="1" data-k="${k}" aria-label="Subir peso">+</button>
             </div>
-            ${unitSeg}
             ${noW ? "" : `<button class="calc-toggle-btn${d.calcOpen ? " on" : ""}" data-action="toggle-calc" data-k="${k}" aria-label="${d.calcOpen ? "Cerrar calculadora de barra" : "Calculadora de barra"}" title="Calculadora de barra">${icon("calc")}</button>`}
           </div>
         </div>
-        <div class="reg-sub">${hints}</div>
-        ${!noW && isDumbbell(ex, name) ? `<div class="reg-row sets-ctrls db-row"><span class="ctrl-lbl">Mancuernas</span><div class="seg mini db-seg" role="group" aria-label="Cantidad de mancuernas">${[1, 2].map((n) =>
-          `<button class="seg-btn db-count-btn${d.dbCount === n ? " active" : ""}" data-action="set-dbcount" data-n="${n}" data-k="${k}">${n}</button>`).join("")}</div>
-          <span class="db-total" data-dbtotal="${k}">${esc(dbTotalTxt(d))}</span></div>` : ""}
-        ${!noW && u === "lb" && usesPlates(ex, name) ? `<div class="reg-row sets-ctrls ex-plates-row"><span class="ctrl-lbl">Barra</span><div class="seg mini bar-toggle" role="group" aria-label="Barra">${(equipOf(ex, name) === "plates" ? [["none", "Sin barra"], ["women", "35"], ["men", "45"]] : [["women", "35 lb"], ["men", "45 lb"]]).map(([v, l]) =>
-          `<button class="seg-btn calc-bar-btn${d.calcBar === v ? " active" : ""}" data-action="calc-bar" data-bar="${v}" data-k="${k}">${l}</button>`).join("")}</div></div>
-        <div class="plate-hint ex-plate-hint" data-plates="${k}-w">${esc(exPlatesTxt(d))}</div>` : ""}
+        ${dbOn ? `<div class="reg-row db-row"><span class="reg-label">Mancuernas</span><div class="seg mini db-seg" role="group" aria-label="Cantidad de mancuernas">${[1, 2].map((n) =>
+          `<button class="seg-btn db-count-btn${d.dbCount === n ? " active" : ""}" data-action="set-dbcount" data-n="${n}" data-k="${k}">${n}</button>`).join("")}</div></div>` : ""}
         ${d.calcOpen && !noW ? renderCalc(k, d) : ""}
         <div class="reg-row reps-row">
           <span class="reg-label">Reps
@@ -929,7 +915,17 @@
         <div class="reg-row note-row">
           <textarea class="text-input note-input" rows="1" data-field="note" data-k="${k}" placeholder="Nota (opcional)" aria-label="Nota: cómo se sintió, molestias, ajustes">${esc(d.note)}</textarea>
         </div>
-      </div>`}
+      </div>
+      <div class="setup-line${d.setupOpen ? " open" : ""}">
+        <span class="setup-sum">${icon("gear")}<span>${esc(setupSummary(ex, name, d, noW))}</span></span>
+        <button class="setup-btn${d.setupOpen ? " on" : ""}" data-action="setup-toggle" data-k="${k}" aria-expanded="${!!d.setupOpen}" aria-label="${d.setupOpen ? "Aceptar equipo y unidad" : "Editar equipo y unidad"}">${icon(d.setupOpen ? "check" : "pencil")}</button>
+      </div>
+      ${d.setupOpen ? `<div class="setup-panel">
+        ${noW ? "" : renderEquipRow(ex, name, k)}
+        ${!noW && u === "lb" && usesPlates(ex, name) ? `<div class="reg-row ex-plates-row"><span class="ctrl-lbl">Barra</span><div class="seg mini bar-toggle" role="group" aria-label="Barra">${(equipOf(ex, name) === "plates" ? [["none", "Sin barra"], ["women", "35 lb"], ["men", "45 lb"]] : [["women", "35 lb"], ["men", "45 lb"]]).map(([v, l]) =>
+          `<button class="seg-btn calc-bar-btn${d.calcBar === v ? " active" : ""}" data-action="calc-bar" data-bar="${v}" data-k="${k}">${l}</button>`).join("")}</div></div>` : ""}
+        <div class="reg-row unit-row"><span class="ctrl-lbl">Unidad</span>${unitSeg}</div>
+      </div>` : ""}`}
       <div class="save-row">
         <button class="secondary-btn save-entry-btn" data-action="save-entry" data-k="${k}">Solo guardar</button>
         <button class="primary-btn save-done-btn" data-action="save-entry" data-complete="1" data-k="${k}">${icon("check")}${rec && rec.completed ? "Guardar" : "Guardar y marcar listo"}</button>
@@ -937,6 +933,17 @@
     </div>`;
   }
 
+  // Equipo, unidad, barra y mancuernas (22/12/2026, "demasiada info a la vez"): plegados al final del registro,
+  // con un resumen de una línea ("Barra · barra 35 lb · lb"). Casi nunca se cambian.
+  function setupSummary(ex, name, d, noW) {
+    if (noW) return `Unidad · ${d.unit}`;
+    const e = G.EQUIP[equipOf(ex, name)];
+    const parts = [e ? e.label : "Otro equipo"];
+    const bar = d.calcBar === "none" ? "sin barra" : `${BAR_LB[d.calcBar] ?? 35} lb`;
+    if (d.unit === "lb" && usesPlates(ex, name)) { if (equipOf(ex, name) === "barbell") parts[0] = `Barra de ${bar}`; else parts.push(d.calcBar === "none" ? bar : `barra ${bar}`); }
+    parts.push(d.unit);
+    return parts.join(" · ");
+  }
   // Equipo con el que se hace (cambia saltos, unidad y discos); útil sobre todo al usar una alternativa.
   function renderEquipRow(ex, name, k) {
     const cur = equipOf(ex, name) || "other";
@@ -954,7 +961,7 @@
   }
 
   // Peso por serie (pirámide): una fila por serie con su etiqueta, peso y reps.
-  function renderSetRows(ex, k, d, sets, u, unitSeg, lastLine = "") {
+  function renderSetRows(ex, k, d, sets, u, unitSeg) {
     const rows = Array.from({ length: sets }, (_, i) => `<div class="reg-row set-row">
         <span class="reg-label">${esc((ex.setLabels && ex.setLabels[i]) || `Serie ${i + 1}`)}<small>Serie ${i + 1} de ${sets}</small></span>
         <div class="reg-ctrl">
@@ -967,7 +974,6 @@
       `<button class="seg-btn calc-bar-btn${d.calcBar === v ? " active" : ""}" data-action="calc-bar" data-bar="${v}" data-k="${k}">${l}</button>`).join("")}</div>` : "";
     return `<div class="reg reg-sets">
         <div class="reg-title">Peso total por serie (con la barra)</div>
-        ${lastLine}
         <div class="reg-row sets-ctrls">${barSeg ? `<span class="ctrl-lbl">Barra</span>${barSeg}` : ""}<span class="ctrl-lbl">Unidad</span>${unitSeg}</div>
         ${rows}
         <div class="reg-row note-row">
@@ -1565,7 +1571,9 @@
     },
     "toggle-alt"(el) { const d = S.drafts[el.dataset.k]; d.altOpen = !d.altOpen; S.exMore = false; render(); },
     // el <details> se abre solo; acá se recuerda para que un re-render no lo cierre
-    "ramp-toggle"(el) { const d = S.drafts[el.dataset.k]; if (d) d.rampOpen = !el.parentElement.open; },
+    "ramp-toggle"(el) { const d = S.drafts[el.dataset.k]; if (d) { d.rampOpen = !d.rampOpen; render(); } },
+    "why-toggle"(el) { const d = S.drafts[el.dataset.k]; if (d) { d.whyOpen = !d.whyOpen; render(); } },
+    "setup-toggle"(el) { const d = S.drafts[el.dataset.k]; if (d) { d.setupOpen = !d.setupOpen; render(); } },
     // ---------- Cambio entre días (22/12/2026) ----------
     "toggle-swap"(el) { const d = S.drafts[el.dataset.k]; d.swapOpen = !d.swapOpen; S.exMore = false; render(); },
     "do-swap"(el) {

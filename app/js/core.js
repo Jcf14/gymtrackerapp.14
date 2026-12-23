@@ -291,7 +291,8 @@
   }
 
   // Series de aproximación (22/12/2026, pedido: "en hip thrust hago series de aprox porque es pesado y es el primero").
-  // Escalera clásica hacia el peso de trabajo: barra sola × 10 · 50% × 8 · 70% × 5 · 85% × 3 (en descarga, solo 60% × 5).
+  // Escalera corta hacia el peso de trabajo (22/12/2026, "4 de aprox + 4 efectivas es mucho"): ~50% × 6 · ~75% × 3.
+  // Sin barra sola (la activación con banda ya calienta) y sin aproximación en descarga (el peso ya es liviano).
   // Cada peso cae en uno que se arma con discos (barra + múltiplos de 5 lb) y lleva sus discos por lado.
   // Se descartan los escalones pegados al anterior (< 10 lb) o al de trabajo: con poco peso, la escalera es más corta.
   function rampSets(work, bar, unit = "lb", deload = false) {
@@ -312,8 +313,8 @@
       return best;
     };
     const out = [];
-    if (bar > 0 && work - bar >= gap) out.push({ weight: bar, reps: 10, empty: true });
-    const steps = deload ? [[0.6, 5]] : [[0.5, 8], [0.7, 5], [0.85, 3]];
+    if (deload) return [];
+    const steps = [[0.5, 6], [0.75, 3]];
     for (const [pct, reps] of steps) {
       const w = pick(work * pct);
       const last = out.length ? out[out.length - 1].weight : 0;

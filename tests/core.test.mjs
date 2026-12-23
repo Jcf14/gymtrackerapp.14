@@ -596,13 +596,12 @@ test("en casa: cuenta como hecho, pero no entra en récords, semana anterior ni 
 
 test("series de aproximación: escalera hacia el peso de trabajo, con pocos discos", () => {
   const txt = (sets) => sets.map((s) => `${s.weight}x${s.reps}${s.plates ? `[${s.plates.plates.join("+")}]` : ""}`).join(" ");
-  // hip thrust 245 con barra de mujer: barra sola, ~50%, ~70%, ~85%, un disco nuevo por escalón
-  assert.equal(txt(plain(G.rampSets(245, 35))), "35x10 125x8[45] 175x5[45+25] 215x3[45+45]");
-  assert.equal(txt(plain(G.rampSets(185, 45))), "45x10 95x8[25] 135x5[45] 155x3[45+10]");
-  // Smith sin barra: no hay "barra sola"
-  assert.equal(plain(G.rampSets(95, 0))[0].empty, undefined);
-  // descarga: solo barra y 60%
-  assert.equal(txt(plain(G.rampSets(135, 35, "lb", true))), "35x10 85x5[25]");
+  // hip thrust 245 con barra de mujer: 2 escalones cortos (~50% y ~75%), con pocos discos
+  assert.equal(txt(plain(G.rampSets(245, 35))), "125x6[45] 175x3[45+25]");
+  assert.equal(txt(plain(G.rampSets(185, 45))), "95x6[25] 135x3[45]");
+  assert.ok(plain(G.rampSets(245, 35)).length <= 2, "nunca más de 2");
+  // descarga: sin aproximación
+  assert.equal(plain(G.rampSets(135, 35, "lb", true)).length, 0);
   // con poco peso, la escalera se acorta (o no hace falta)
   assert.equal(plain(G.rampSets(40, 35)).length, 0);
   for (const w of [100, 155, 200, 245, 275, 315]) {
