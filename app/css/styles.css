@@ -969,3 +969,17 @@ textarea.text-input { resize: none; min-height: 44px; }
 [data-vt="sheet-close"]::view-transition-old(sheet-panel) { animation: vt-sheet-down .3s var(--ease) both; }
 [data-vt="sheet-close"]::view-transition-old(sheet-bg) { animation: vt-fade-out .26s ease both; }
 [data-vt="sheet-close"]::view-transition-old(root), [data-vt="sheet-close"]::view-transition-new(root) { animation: none; }
+
+/* ---------- En casa (22/12/2026): cuenta para el día, no para récords ni historial ---------- */
+.home-day-btn.on { background: #fff; color: var(--primary); }
+.home-note { position: relative; display: flex; align-items: flex-start; gap: 8px; margin: 12px 0 0; padding: 10px 12px; border-radius: var(--r); background: rgba(255, 255, 255, .14); font-size: 13px; line-height: 1.35; }
+.home-note .ic { flex: none; width: 16px; height: 16px; margin-top: 1px; }
+.row-max.home-tag { display: inline-flex; align-items: center; gap: 3px; color: var(--lower); font-weight: 600; }
+.row-max.home-tag .ic { width: 12px; height: 12px; }
+.card.row.home:not(.done) { background: linear-gradient(90deg, var(--primary-soft), transparent 70%); }
+.ex-chip.home { background: var(--primary-soft); color: var(--lower); }
+.home-box b { display: flex; align-items: center; gap: 5px; }
+.home-box b .ic { width: 14px; height: 14px; }
+.home-box .text-input { margin: 8px 0 6px; }
+/* con 4 herramientas (alternativa, en casa, renombrar, no lo hice) no entran en una fila del iPhone: 2 × 2 */
+.tools:has(> .tool-btn:nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; }

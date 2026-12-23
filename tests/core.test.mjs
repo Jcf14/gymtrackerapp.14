@@ -565,3 +565,31 @@ test("calidad: mancuernas, ciclo anterior y descarga", () => {
   r = G.recommend({ ...base, target: "3x12-15 @RPE8", prevTarget: "3x12-15 @RPE8", week: 2, prev: { weight: 30, week: 1 }, prevRec: { reps: ["12", "12", "12"] }, max: { weight: 40, topReps: 10 } });
   assert.match(r.record, /calidad/);
 });
+
+test("en casa: cuenta como hecho, pero no entra en récords, semana anterior ni historial cerrado", () => {
+  const r = fixture();
+  r.days[0].exercises[0].home = "Hip thrust con mancuerna en casa";
+  assert.deepEqual(plain(G.validateRoutine(r)), []);
+  const name = r.days[0].exercises[0].name;
+  const data = {
+    A_0_w0: { weight: "215", reps: ["10", "10", "10", "10"], completed: true, unit: "lb" },
+    A_0_w1: { weight: "300", reps: ["15", "15", "15", "15"], completed: true, unit: "lb", home: true, homeName: "Hip thrust con mancuerna en casa" },
+    A_1_w1: { weight: "", reps: [], completed: true, home: true },
+  };
+  const recs = G.collectRecords({ 9: r }, { 9: data }, name);
+  assert.equal(recs.length, 1);
+  assert.equal(G.findMax(recs).weight, 215);
+  assert.equal(G.prevWeight(data, "A", 0, 2, r.days[0].exercises[0], "lb").week, 0, "la semana en casa no es referencia");
+  assert.equal(G.homeName(data.A_1_w1, r.days[0].exercises[1], "Sentadilla búlgara"), "Sentadilla búlgara");
+  const res = G.closeCycle(null, r, data, new Date("2026-12-22T00:00:00Z"));
+  assert.deepEqual(plain(res.missing), []);
+  const home = res.hist.sessions.find((x) => x.day === "A" && x.week === 1 && x.idx === undefined && x.home && x.homeName === "Hip thrust con mancuerna en casa");
+  assert.ok(home, "la sesión en casa queda guardada como tal");
+  assert.equal(home.completed, true);
+  assert.equal(G.findMax(G.historyRecords(res.hist, name)).weight, 215);
+  const exp = G.buildCycleExport(r, data, "lb");
+  assert.equal(exp.days[0].exercises[0].weeks[1].home, true);
+  assert.equal(exp.days[0].exercises[0].weeks[1].homeName, "Hip thrust con mancuerna en casa");
+  r.days[0].exercises[0].home = "";
+  assert.match(G.validateRoutine(r).join(" "), /home debe ser un texto/);
+});

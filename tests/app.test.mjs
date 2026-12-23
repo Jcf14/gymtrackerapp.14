@@ -281,7 +281,7 @@ test("glosario: solo desde el botón ⓘ del encabezado", async () => {
   assert.ok(t.$("#sheet").hidden);
   t.goTo(2, "A"); t.openCard(0);
   assert.equal(t.$(".glossary-btn"), null, "las tarjetas ya no tienen botón de glosario");
-  assert.equal(t.$$(".tools .tool-btn").length, 3, "alternativa, renombrar y no lo hice");
+  assert.equal(t.$$(".tools .tool-btn").length, 4, "alternativa, en casa, renombrar y no lo hice");
   assert.deepEqual(t.errors, []);
 });
 
@@ -1027,5 +1027,70 @@ test("foco y calidad: estrella en la fila, chip en la hoja y la calidad no apura
   t.openCard(0);
   assert.match(t.$(".insight .why").textContent, /buscá 10 en todas antes de subir/);
   assert.match(t.$(".insight .rec-note").textContent, /Con 215 lb × 10 superás tu récord/);
+  assert.deepEqual(t.errors, []);
+});
+
+test("en casa: todo el día o un ejercicio; cuenta para el día, no para récords ni historial", async () => {
+  const routine = structuredClone(FIXTURE);
+  routine.days[0].exercises[0].home = "Hip thrust con mancuerna en casa";
+  const t = await boot({ routine });
+  t.goTo(0, "A"); t.openCard(0); t.type(".weight-input", "215"); t.type(".reps-same-input", "10"); t.click(".save-done-btn");
+
+  // S2: "Entreno en casa" pasa todo el día a casa
+  t.goTo(1, "A");
+  t.click(".home-day-btn");
+  let d = t.data();
+  assert.equal(d.A_0_w1.home, true);
+  assert.equal(d.A_0_w1.homeName, "Hip thrust con mancuerna en casa", "usa lo sugerido en la rutina");
+  assert.equal(d.A_1_w1.homeName, "Sentadilla búlgara", "sin sugerencia: el mismo ejercicio");
+  assert.equal(d.A_2_w1.home, true);
+  assert.match(t.$(".home-note").textContent, /no cambia tus récords/);
+  assert.match(t.$(".home-day-btn").textContent, /En casa ✓/);
+  const row = () => t.$$(".card")[0];
+  assert.match(row().querySelector(".ex-name").textContent, /Hip thrust con mancuerna en casa · en casa/);
+  assert.equal(row().querySelector(".cs-sug"), null, "en casa no hay sugerencia");
+
+  // se completa directo, sin peso ni reps
+  t.click(t.$$(".done-btn")[1]);
+  assert.equal(t.data().A_1_w1.completed, true);
+
+  // con peso de casa: se guarda, pero no es récord ni referencia
+  t.openCard(0);
+  assert.ok(t.$(".home-box"));
+  assert.equal(t.$(".use-sug-btn"), null);
+  assert.equal(t.$(".alt-btn"), null, "en casa no se ofrece la alternativa del gimnasio");
+  t.type(".weight-input", "300"); t.type(".reps-same-input", "15");
+  t.click(".save-done-btn");
+  d = t.data();
+  assert.equal(d.A_0_w1.weight, "300");
+  assert.equal(d.A_0_w1.home, true);
+  assert.equal(d.A_0_w1.completed, true);
+  assert.match(t.$('.day-btn[data-day="A"] small').textContent, /2\/3/);
+
+  t.goTo(2, "A");
+  assert.match(t.$$(".card")[0].querySelector(".row-max").textContent, /215/);
+  assert.doesNotMatch(t.$$(".card")[0].querySelector(".row-side").textContent, /300/);
+  t.click('.tab[data-tab="historial"]');
+  const items = t.$$(".hist-item").map((x) => x.textContent);
+  assert.ok(items.some((x) => /Hip thrust con barra libre/.test(x) && /215 lb/.test(x)));
+  assert.ok(!items.some((x) => /en casa|300 lb/.test(x)), "lo de casa no aparece en el historial");
+
+  // volver al gimnasio borra lo de casa
+  t.click('.tab[data-tab="rutina"]');
+  t.goTo(1, "A");
+  t.click(".home-day-btn");
+  d = t.data();
+  assert.equal(d.A_0_w1, undefined);
+  assert.equal(d.A_2_w1, undefined);
+
+  // un solo ejercicio en casa, con nombre propio
+  t.openCard(1);
+  t.click(".home-btn");
+  t.type(".home-name-input", "Sentadilla búlgara con mancuernas de casa");
+  t.click(".use-home-btn");
+  assert.equal(t.data().A_1_w1.homeName, "Sentadilla búlgara con mancuernas de casa");
+  assert.match(t.$("#sheet h2").textContent, /de casa/);
+  t.click(".undo-home-btn");
+  assert.equal(t.data().A_1_w1, undefined);
   assert.deepEqual(t.errors, []);
 });

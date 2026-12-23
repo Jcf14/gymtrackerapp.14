@@ -143,6 +143,7 @@
   - **E:** zancada reversa en Smith · **hip thrust unipodal** (barra) · hiperextensión 45° · patada en polea (dropset) · aducción · **curl femoral arrodillado a una pierna** · **bird dog**.
 - **Cambios y por qué:** salen por tiempo la lateral en polea, la patada de tríceps, el pullover y el curl martillo (estancados o repetidos). Rotan los que se repitieron 2–3 ciclos. Le fue bien con el RDL búlgaro, el Kas glute bridge, búlgara/zancada en Smith y los dropsets.
 - **Fiestas:** probablemente no entrena el 25 y/o 26/12 ni el 1 y/o 2/1. El 25/12 y el 1/1 son viernes (descanso), así que lo que puede perderse es el **Día E de S1 (26/12) y de S2 (2/1)**; si puede, lo hace el domingo. El E no tiene foco.
+- **En casa (22/12/2026):** el martes de S1 no pudo ir al gym y quiso entrenar en casa (mancuernas, ligas, banca). Se agregó la opción "En casa" en la app (cuenta para el día, no para récords ni historial) y una sugerencia `home` por ejercicio en el ciclo 5 (ej. press inclinado en máquina → press banca con mancuernas; tríceps en polea → extensión con banda; jalón → pullover con mancuerna; face pull → pull-apart con banda).
 - **Cómo me fue:** no registrado (en curso).
 - **Archivos:** `rutinas/ciclo-5.json` (= `ciclo-actual.json`).
 

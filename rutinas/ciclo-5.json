@@ -33,6 +33,7 @@
           "alt": [
             "Hip thrust con mancuerna en banco"
           ],
+          "home": "Hip thrust con mancuerna en banco",
           "rest": "90-120s",
           "protocol": "Calidad este bloque: reps continuas y controladas, sin pausa larga arriba · S1 desde ~245 lb (tu S1 del ciclo 4), sin ir al fallo",
           "targets": [
@@ -62,6 +63,7 @@
             "Prensa de piernas",
             "Sentadilla goblet con mancuerna"
           ],
+          "home": "Sentadilla goblet con mancuerna",
           "rest": "90-120s",
           "targets": [
             "3x8-10 @RPE7",
@@ -88,6 +90,7 @@
           "alt": [
             "Peso muerto rumano con mancuernas"
           ],
+          "home": "Peso muerto rumano con mancuernas",
           "rest": "90-120s",
           "protocol": "Vuelve la barra con poco peso: arrancá con ~55–65 lb en total (en el ciclo 3 llegaste a 75 × 10 y molestó la espalda). Técnica primero; si molesta, pasá a la alternativa con mancuernas",
           "targets": [
@@ -116,6 +119,7 @@
           "alt": [
             "Abducción de pie con banda"
           ],
+          "home": "Abducción sentada con banda",
           "rest": "45-60s",
           "protocol": "Dropset en la última serie (S2–S3): al terminar bajá ~25% y seguí sin descanso hasta casi el fallo",
           "targets": [
@@ -144,6 +148,7 @@
           "alt": [
             "Extensión de cuádriceps individual"
           ],
+          "home": "Extensión de cuádriceps con banda",
           "rest": "45-60s",
           "unit": "kg",
           "step": 5,
@@ -172,6 +177,7 @@
           "alt": [
             "Elevación de talones sentado"
           ],
+          "home": "Elevación de talones a una pierna con mancuerna",
           "rest": "45-60s",
           "targets": [
             "3x12-15 @RPE7",
@@ -261,6 +267,7 @@
           "alt": [
             "Press banca inclinado con mancuernas"
           ],
+          "home": "Press banca con mancuernas",
           "rest": "75-90s",
           "targets": [
             "3x8-10 @RPE7",
@@ -287,6 +294,7 @@
           "alt": [
             "Aperturas en polea"
           ],
+          "home": "Aperturas con mancuernas en banco",
           "rest": "45-60s",
           "targets": [
             "3x12-15 @RPE7",
@@ -339,6 +347,7 @@
           "alt": [
             "Extensión de tríceps con banda"
           ],
+          "home": "Extensión de tríceps con banda",
           "rest": "45-60s",
           "unit": "kg",
           "step": 5,
@@ -431,6 +440,7 @@
           "alt": [
             "Sentadilla búlgara"
           ],
+          "home": "Sentadilla búlgara con mancuernas",
           "rest": "90s",
           "protocol": "Foco del bloque: acá sí se busca subir de peso y récord en S3 · peso en discos (sin contar la barra) · ciclo 4: S1 20 lb × 8, S3 30 lb × 7 → arrancá con ~20–25 lb",
           "targets": [
@@ -459,6 +469,7 @@
           "alt": [
             "Hip thrust con mancuerna en banco"
           ],
+          "home": "Hip thrust con mancuerna en banco + pulsos",
           "rest": "75-90s",
           "protocol": "Pulsos al final de la serie (10 en S1–S2, 15 en S3) · ~15–20% menos peso que el Día A (en el ciclo 2: 175 lb × 10)",
           "targets": [
@@ -514,6 +525,7 @@
           "alt": [
             "Abducción de pie con banda"
           ],
+          "home": "Abducción de pie con banda",
           "rest": "45-60s",
           "unit": "kg",
           "step": 5,
@@ -542,6 +554,7 @@
           "alt": [
             "Curl femoral acostado"
           ],
+          "home": "Puente de isquios con talones en banco",
           "rest": "45-60s",
           "unit": "kg",
           "step": 5,
@@ -570,6 +583,7 @@
           "alt": [
             "Elevación de talones de pie"
           ],
+          "home": "Elevación de talones sentado con mancuernas",
           "rest": "45s",
           "targets": [
             "4x15-20 @RPE7",
@@ -596,6 +610,7 @@
           "alt": [
             "Pallof press con banda"
           ],
+          "home": "Pallof press con banda",
           "rest": "30-45s",
           "unit": "kg",
           "step": 5,
@@ -637,6 +652,7 @@
           "alt": [
             "Jalón al pecho"
           ],
+          "home": "Pullover con mancuerna en banco",
           "rest": "90-120s",
           "unit": "kg",
           "step": 5,
@@ -667,6 +683,7 @@
             "Remo en polea baja (agarre V)",
             "Remo con mancuerna apoyada en banco inclinado"
           ],
+          "home": "Remo con mancuernas",
           "rest": "90s",
           "protocol": "Peso en discos · ciclo 3: 40 lb × 8",
           "targets": [
@@ -694,6 +711,7 @@
           "alt": [
             "Remo unilateral con mancuerna"
           ],
+          "home": "Remo unilateral con mancuerna",
           "rest": "60-75s",
           "unit": "kg",
           "step": 5,
@@ -723,6 +741,7 @@
           "alt": [
             "Face pull con banda"
           ],
+          "home": "Pull-apart con banda",
           "rest": "45-60s",
           "unit": "kg",
           "step": 5,
@@ -751,6 +770,7 @@
           "alt": [
             "Curl de bíceps con mancuernas"
           ],
+          "home": "Curl de bíceps con mancuernas",
           "rest": "45-60s",
           "unit": "kg",
           "step": 5,
@@ -804,6 +824,7 @@
           "alt": [
             "Crunch con disco en el suelo"
           ],
+          "home": "Crunch con mancuerna en el suelo",
           "rest": "30-45s",
           "unit": "kg",
           "step": 5,
@@ -845,6 +866,7 @@
             "Zancada reversa con déficit (mancuernas)",
             "Prensa de piernas"
           ],
+          "home": "Zancada reversa con mancuernas",
           "rest": "75-90s",
           "protocol": "Paso largo atrás, torso apenas inclinado · peso en discos (sin contar la barra) · ciclo 4: 30 lb × 10",
           "targets": [
@@ -872,6 +894,7 @@
           "alt": [
             "Hip thrust unipodal con mancuerna"
           ],
+          "home": "Hip thrust unipodal con mancuerna",
           "rest": "75-90s",
           "protocol": "Barra libre · ciclo 3: 140 lb × 8",
           "targets": [
@@ -900,6 +923,7 @@
           "alt": [
             "Buenos días en Smith"
           ],
+          "home": "Buenos días con banda",
           "rest": "60-75s",
           "protocol": "Con énfasis en glúteo, disco abrazado al pecho",
           "targets": [
@@ -927,6 +951,7 @@
           "alt": [
             "Kickback en máquina de glúteo"
           ],
+          "home": "Patada de glúteo con banda",
           "rest": "45-60s",
           "unit": "kg",
           "step": 5,
@@ -957,6 +982,7 @@
           "alt": [
             "Plancha copenhague"
           ],
+          "home": "Plancha copenhague",
           "rest": "45-60s",
           "targets": [
             "3x15-20 @RPE7",
@@ -983,6 +1009,7 @@
           "alt": [
             "Curl femoral sentado a una pierna"
           ],
+          "home": "Curl femoral acostado con mancuerna",
           "rest": "45-60s",
           "protocol": "Peso en discos · ciclo 3: 20 lb × 8",
           "targets": [

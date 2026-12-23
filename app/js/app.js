@@ -174,6 +174,7 @@
     calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
     ban: '<circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
+    home: '<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/>',
   };
   const icon = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ""}</svg>`;
 
@@ -201,6 +202,7 @@
     { id: "protocolo", term: "Protocolo", text: "Detalle de cómo se hace el ejercicio en este ciclo (pausa arriba, agarre neutro, pies adelante…). Es solo descriptivo: el mismo nombre es el mismo ejercicio para el historial, el récord y las sugerencias. Si una variante cambia mucho la carga (como el hip thrust con pulsos, más liviano), lleva otro nombre." },
     { id: "piramide", term: "Pirámide de Bret (hip thrust)", text: "4 series al principio de la sesión: ~15 reps, ~10 con más peso, ~5 con el peso más alto y ~20 con banda en las rodillas y menos peso. Los pesos NO cambian en las 4 semanas: se progresa sumando reps (meta de reps totales ~50 → 60 → 65 → 70). Lockout completo, sin reps sucias. Bret lo recomienda 2–3 veces al año." },
     { id: "alternativa", term: "Alternativa", text: "Ejercicio de reemplazo si la máquina o la barra están ocupadas. \"Usar esta semana\" lo marca solo en esa semana; \"Usar en todo el ciclo\" cambia el nombre en las 4 semanas." },
+    { id: "casa", term: "En casa", text: "Para los días que entrenás en casa (mancuernas, bandas y banca). \"Entreno en casa\" pasa todo el día; en cada ejercicio, Registrar → En casa. Cuenta para completar el día, pero no cambia tus récords, sugerencias ni historial: el peso de casa no se compara con el del gimnasio." },
   ];
 
 
@@ -306,7 +308,7 @@
       const max = inUnit(G.findMax(recordsOf(name)), u);
       for (let pw = w - 1; pw >= 0; pw--) {
         const pr = S.data[G.slotKey(day.key, idx, pw)];
-        if (!pr || !Array.isArray(pr.setWeights) || !pr.setWeights.some((x) => G.parseNum(x) > 0)) continue;
+        if (!pr || pr.home || !Array.isArray(pr.setWeights) || !pr.setWeights.some((x) => G.parseNum(x) > 0)) continue;
         const ws = pr.setWeights.map((x) => G.roundHalf(G.convert(G.parseNum(x) || 0, G.recUnit(pr, routine()), u)));
         const top = Math.max(...ws);
         const wkName = splitWeek(routine().weekShort[pw])[0];
@@ -499,6 +501,11 @@
             <div class="row-btns"><button class="chip-btn solid save-skip-btn" data-action="save-skip">Marcar no completado</button>
               <button class="chip-btn cancel-skip-btn" data-action="cancel-skip">Cancelar</button></div></div>`
         : "";
+    // En casa (22/12/2026): todo el día de una vez; cada ejercicio se puede cambiar en su hoja.
+    const homeAll = dayAllHome(day);
+    const homeBtn = st || S.skipOpen ? "" : `<button class="hero-chip home-day-btn${homeAll ? " on" : ""}" data-action="day-home" aria-pressed="${homeAll}">${icon("home")}${homeAll ? "En casa ✓" : "Entreno en casa"}</button>`;
+    const homeNote = homeAll || day.exercises.some((_, i) => G.isHome(S.data[G.slotKey(day.key, i, S.week)]))
+      ? `<p class="home-note">${icon("home")}<span>Lo hecho en casa cuenta para el día, pero no cambia tus récords, sugerencias ni historial.</span></p>` : "";
     return `${browserNag()}${backupNag()}
       <div class="seg weeks" role="tablist" aria-label="Semana">${weeks}</div>
       <div class="days" role="tablist" aria-label="Día">${days}</div>
@@ -515,8 +522,8 @@
             <div class="ring-txt"><div><b>${done}/${n}</b><span>listos</span></div></div>
           </div>
         </div>
-        <div class="hero-actions">${dateChip}${!st && !S.skipOpen ? `<button class="hero-chip skip-btn" data-action="open-skip">${icon("ban")}No pude hacerlo</button>` : ""}</div>
-        ${skipUI}
+        <div class="hero-actions">${dateChip}${!st && !S.skipOpen ? `<button class="hero-chip skip-btn" data-action="open-skip">${icon("ban")}No pude hacerlo</button>` : ""}${homeBtn}</div>
+        ${skipUI}${homeNote}
         ${day.warmup ? `<details class="warmup"><summary>${icon("flame")}Activación${chev}</summary><p>${esc(day.warmup)}</p></details>` : ""}
       </section>
       <div class="section-head"><h2>Ejercicios</h2><span>${day.type === "lower" ? "Tren inferior" : "Tren superior"} · ${n}</span></div>
@@ -568,6 +575,8 @@
         altOpen: false,
         editOpen: false,
         editName: "",
+        homeOpen: false,
+        homeName: rec.homeName || "",
       };
     }
     const d = S.drafts[k];
@@ -579,12 +588,14 @@
     const w = S.week;
     const k = G.slotKey(day.key, idx, w);
     const rec = S.data[k] || null;
-    const name = G.slotName(S.data, day.key, idx, ex, w);
-    const altUsed = !!(rec && rec.altUsed && G.alts(ex).length);
+    const home = G.isHome(rec);
+    const name = home ? G.homeName(rec, ex, G.slotName(S.data, day.key, idx, ex, w)) : G.slotName(S.data, day.key, idx, ex, w);
+    const altUsed = !home && !!(rec && rec.altUsed && G.alts(ex).length);
     const done = !!(rec && rec.completed);
     const u = cardUnit(day.key, idx, k, rec);
-    const info = recFor(day, ex, idx, w, name, u);
-    const tagTxt = altUsed ? "alternativa" : name !== ex.name ? "editado" : "";
+    // en casa no hay sugerencia ni récord: no se compara con el gimnasio
+    const info = home ? null : recFor(day, ex, idx, w, name, u);
+    const tagTxt = home ? "en casa" : altUsed ? "alternativa" : name !== ex.name ? "editado" : "";
     const repsTxt = G.repsText(rec);
     const saved = weightLine(rec);
     // Fila compacta (pedido 23/11/2026): de un vistazo, qué toca hoy, el peso sugerido (o lo registrado) y el máximo.
@@ -595,11 +606,11 @@
       ? `<span class="cs cs-reg"><span class="cs-lbl sr-only">Registrado</span>${saved || `<span class="cs-val">${repsTxt ? esc(repsTxt) : "Hecho"}</span>`}${saved && repsTxt ? `<span class="cs-sub"><span class="sr-only">reps </span>${esc(repsTxt)}</span>` : ""}</span>`
       : info && info.rec
         ? `<span class="cs cs-sug"><span class="cs-lbl sr-only">Sugerido</span>${recBadge(info.rec, u)}</span>`
-        : `<span class="cs"><span class="cs-val none">${ex.noWeight ? "Sin peso" : "Calibrá"}</span></span>`;
+        : `<span class="cs"><span class="cs-val none">${home ? "En casa" : ex.noWeight ? "Sin peso" : "Calibrá"}</span></span>`;
     const best = info && info.max;
     const maxTxt = best ? `<span class="row-max"><span class="sr-only">Récord </span><span class="ex-max">${icon("trophy")}${fmt(best.weight)}${best.topReps ? `<small>×${best.topReps}</small>` : ""}</span></span>`
-      : ex.noWeight ? "" : `<span class="row-max none">Sin récord</span>`;
-    const cls = `card row ${day.type}${done ? " done" : ""}${rec && rec.skipped ? " skipped" : ""}${FX.done === k ? " fx-done" : ""}${FX.pr === k ? " fx-pr" : ""}${FX.saved === k ? " fx-saved" : ""}`;
+      : home ? `<span class="row-max home-tag">${icon("home")}Casa</span>` : ex.noWeight ? "" : `<span class="row-max none">Sin récord</span>`;
+    const cls = `card row ${day.type}${done ? " done" : ""}${home ? " home" : ""}${rec && rec.skipped ? " skipped" : ""}${FX.done === k ? " fx-done" : ""}${FX.pr === k ? " fx-pr" : ""}${FX.saved === k ? " fx-saved" : ""}`;
     return `<li class="${cls}" style="--i:${idx}" data-card="${k}">
         <button class="done-btn${FX.done === k ? " fx-pop" : ""}" data-action="toggle-done" data-k="${k}" aria-pressed="${done}" aria-label="${done ? "Completado" : "Marcar como completado"}">${icon("check")}</button>
         <button class="card-head row-head" data-action="open-ex" data-idx="${idx}" aria-label="Abrir ${esc(name)}">
@@ -632,21 +643,23 @@
     const rec = S.data[k] || null;
     const name = G.slotName(S.data, day.key, idx, ex, w);
     const u = cardUnit(day.key, idx, k, rec);
+    const home = G.isHome(rec);
     const info = recFor(day, ex, idx, w, name, u);
     const proto = G.slotProtocol(rec, ex);
     const ti = Math.max(0, EX_TABS.findIndex(([id]) => id === S.exTab));
     const from = FXS.tabFrom != null ? FXS.tabFrom : ti;
+    // "Cómo se hace" e "Historial" siguen siendo los del ejercicio del gimnasio (en casa no suma historial).
     const pane = S.exTab === "how" ? renderExHow(ex, name, proto)
       : S.exTab === "hist" ? renderExHist(ex, name, k, info)
-      : renderCardBody(day, ex, idx, k, rec, name, info);
+      : renderCardBody(day, ex, idx, k, rec, name, home ? null : info);
     return `<div class="ex-sheet ${day.type}" data-ex="${k}">
       <div class="sheet-drag">
         <div class="sheet-grabber"></div>
         <div class="ex-sheet-head">
           <div class="ex-sheet-title">
             <div class="eyebrow">${esc(ex.pattern || (day.type === "upper" ? "Tren superior" : "Pierna"))}</div>
-            <h2>${esc(name)}</h2>
-            <div class="ex-sheet-meta">${modeChip(r, ex)}<span class="ex-chip today">${esc(prettyTarget(ex.targets[w]))}</span><span class="ex-chip">${icon("clock")}${esc(ex.rest)}</span>${rec && rec.completed ? `<span class="ex-chip ok">${icon("check")}Listo</span>` : ""}</div>
+            <h2>${esc(home ? G.homeName(rec, ex, name) : name)}</h2>
+            <div class="ex-sheet-meta">${home ? `<span class="ex-chip home">${icon("home")}En casa</span>` : modeChip(r, ex)}<span class="ex-chip today">${esc(prettyTarget(ex.targets[w]))}</span><span class="ex-chip">${icon("clock")}${esc(ex.rest)}</span>${rec && rec.completed ? `<span class="ex-chip ok">${icon("check")}Listo</span>` : ""}</div>
           </div>
           <button class="icon-btn close-settings-btn" data-action="close-settings" aria-label="Cerrar">${icon("x")}</button>
         </div>
@@ -669,7 +682,9 @@
         : `<div class="how-card muted-card">${icon("info")}<p>Todavía no hay pasos cargados para este ejercicio.</p></div>`}
       ${ex.avoid ? `<div class="how-card avoid">${icon("ban")}<div><span class="how-lbl">Evitá</span><p>${esc(ex.avoid)}</p></div></div>` : ""}
       ${alts.length ? `<div class="how-card"><span class="how-lbl">Si está ocupado</span>${alts.map((a) => `<p class="how-alt">${icon("swap")}${esc(a)}</p>`).join("")}
-          <p class="how-hint">Para usarla, en Registrar → Alternativa.</p></div>` : ""}`;
+          <p class="how-hint">Para usarla, en Registrar → Alternativa.</p></div>` : ""}
+      ${ex.home ? `<div class="how-card"><span class="how-lbl">En casa</span><p class="how-alt">${icon("home")}${esc(ex.home)}</p>
+          <p class="how-hint">En Registrar → En casa (o "Entreno en casa" para todo el día).</p></div>` : ""}`;
   }
 
   // "Historial": máximo, gráfico y últimas sesiones; el detalle completo sigue en la pestaña Historial.
@@ -703,8 +718,24 @@
     const showAlt = altList.length > 0;
     const overridden = baseName !== ex.name;
     const sug = info && info.rec;
+    // En casa: peso opcional, sin sugerencia, equipo, calculadora ni RPE; el nombre es lo que se hizo.
+    const home = G.isHome(rec);
+    const noW = ex.noWeight || home;
+    const homeDefault = ex.home || baseName;
+    const homeBox = home
+      ? `<div class="alt-box home-box"><b>${icon("home")}Esta semana lo hacés en casa</b>
+          <input class="text-input home-name-input" data-field="homeName" data-k="${k}" value="${esc(d.homeName)}" placeholder="${esc(homeDefault)}" aria-label="Qué hiciste en casa">
+          <div class="hint">Escribí lo que hiciste (ej. con banda o con las mancuernas de casa). No cambia tus récords ni sugerencias.</div>
+          <div class="row-btns"><button class="chip-btn solid save-home-name-btn" data-action="use-home" data-k="${k}">Guardar nombre</button>
+            <button class="chip-btn undo-home-btn" data-action="undo-home" data-k="${k}">Volver a ${esc(baseName)}</button></div></div>`
+      : !d.homeOpen ? ""
+      : `<div class="alt-box home-box"><b>${icon("home")}Hacerlo en casa</b>
+          <input class="text-input home-name-input" data-field="homeName" data-k="${k}" value="${esc(d.homeName)}" placeholder="${esc(homeDefault)}" aria-label="Qué vas a hacer en casa">
+          <div class="hint">${ex.home ? `Sugerido: ${esc(ex.home)}. ` : ""}Cuenta como hecho, pero no cambia tus récords, sugerencias ni historial.</div>
+          <div class="row-btns"><button class="chip-btn solid use-home-btn" data-action="use-home" data-k="${k}">Hacer en casa esta semana</button>
+            <button class="chip-btn" data-action="toggle-home" data-k="${k}">Cancelar</button></div></div>`;
 
-    const insight = ex.noWeight ? "" : sug
+    const insight = home || ex.noWeight ? "" : sug
       ? `<div class="insight ${sug.mode}">
           <p class="why">${icon("info")}<span><b>${esc(sug.goal)}.</b> ${esc(sug.text)}</span></p>
           ${sug.record ? `<p class="rec-note">${icon("trophy")}<span>${esc(sug.record)}</span></p>` : ""}
@@ -744,12 +775,14 @@
     return `<div class="card-body${FX.opened === idx ? " fx-open" : ""}">
       ${insight}
       <div class="tools">
-        ${showAlt ? `<button class="tool-btn alt-btn${d.altOpen || altUsed ? " on" : ""}" data-action="toggle-alt" data-k="${k}">${icon("swap")}${altUsed ? "Usando alt." : "Alternativa"}</button>` : ""}
-        <button class="tool-btn edit-btn${d.editOpen ? " on" : ""}" data-action="toggle-edit" data-k="${k}">${icon("pencil")}Renombrar</button>
+        ${showAlt && !home ? `<button class="tool-btn alt-btn${d.altOpen || altUsed ? " on" : ""}" data-action="toggle-alt" data-k="${k}">${icon("swap")}${altUsed ? "Usando alt." : "Alternativa"}</button>` : ""}
+        ${(rec && rec.skipped) || home ? "" : `<button class="tool-btn home-btn${d.homeOpen ? " on" : ""}" data-action="toggle-home" data-k="${k}">${icon("home")}En casa</button>`}
+        ${home ? "" : `<button class="tool-btn edit-btn${d.editOpen ? " on" : ""}" data-action="toggle-edit" data-k="${k}">${icon("pencil")}Renombrar</button>`}
         ${rec && rec.skipped ? "" : `<button class="tool-btn skip-ex-btn${d.skipOpen ? " on" : ""}" data-action="toggle-skip-ex" data-k="${k}">${icon("ban")}No lo hice</button>`}
       </div>
-      ${altBox}
-      ${editBox}
+      ${home ? "" : altBox}
+      ${homeBox}
+      ${home ? "" : editBox}
       ${rec && rec.skipped ? `<div class="alt-box skip-ex-state">${icon("ban")}<span><b>No hecho</b>${esc(rec.skipReason || "Sin motivo")}</span>
           <button class="chip-btn undo-skip-ex-btn" data-action="undo-skip-ex" data-k="${k}">Deshacer</button></div>`
         : d.skipOpen ? `<div class="alt-box skip-ex-box"><b>¿Por qué no lo hiciste?</b>
@@ -757,11 +790,11 @@
           <input class="text-input skip-ex-input" data-skipex="reason" data-k="${k}" value="${esc(d.skipReason || "")}" placeholder="Motivo (opcional)" aria-label="Motivo">
           <div class="row-btns"><button class="chip-btn solid save-skip-ex-btn" data-action="save-skip-ex" data-k="${k}">Marcar como no hecho</button>
             <button class="chip-btn" data-action="toggle-skip-ex" data-k="${k}">Cancelar</button></div></div>` : ""}
-      ${ex.perSetWeight ? renderSetRows(ex, k, d, sets, u, unitSeg) : `<div class="reg">
+      ${ex.perSetWeight && !home ? renderSetRows(ex, k, d, sets, u, unitSeg) : `<div class="reg">
         <div class="reg-title">Registro de hoy</div>
-        ${ex.noWeight ? "" : renderEquipRow(ex, name, k)}
+        ${noW ? "" : renderEquipRow(ex, name, k)}
         <div class="reg-row weight-row">
-          <span class="reg-label">Peso${ex.noWeight ? "<small>opcional</small>" : isDumbbell(ex, name) ? "<small>de una mancuerna</small>" : ""}</span>
+          <span class="reg-label">Peso${noW ? "<small>opcional</small>" : isDumbbell(ex, name) ? "<small>de una mancuerna</small>" : ""}</span>
           <div class="reg-ctrl">
             <div class="stepper">
               <button class="step-btn step-down-btn" data-action="step-weight" data-dir="-1" data-k="${k}" aria-label="Bajar peso">−</button>
@@ -772,23 +805,23 @@
               <button class="step-btn step-up-btn" data-action="step-weight" data-dir="1" data-k="${k}" aria-label="Subir peso">+</button>
             </div>
             ${unitSeg}
-            ${ex.noWeight ? "" : `<button class="calc-toggle-btn${d.calcOpen ? " on" : ""}" data-action="toggle-calc" data-k="${k}" aria-label="${d.calcOpen ? "Cerrar calculadora de barra" : "Calculadora de barra"}" title="Calculadora de barra">${icon("calc")}</button>`}
+            ${noW ? "" : `<button class="calc-toggle-btn${d.calcOpen ? " on" : ""}" data-action="toggle-calc" data-k="${k}" aria-label="${d.calcOpen ? "Cerrar calculadora de barra" : "Calculadora de barra"}" title="Calculadora de barra">${icon("calc")}</button>`}
           </div>
         </div>
         <div class="reg-sub">${hints}</div>
-        ${!ex.noWeight && isDumbbell(ex, name) ? `<div class="reg-row sets-ctrls db-row"><span class="ctrl-lbl">Mancuernas</span><div class="seg mini db-seg" role="group" aria-label="Cantidad de mancuernas">${[1, 2].map((n) =>
+        ${!noW && isDumbbell(ex, name) ? `<div class="reg-row sets-ctrls db-row"><span class="ctrl-lbl">Mancuernas</span><div class="seg mini db-seg" role="group" aria-label="Cantidad de mancuernas">${[1, 2].map((n) =>
           `<button class="seg-btn db-count-btn${d.dbCount === n ? " active" : ""}" data-action="set-dbcount" data-n="${n}" data-k="${k}">${n}</button>`).join("")}</div>
           <span class="db-total" data-dbtotal="${k}">${esc(dbTotalTxt(d))}</span></div>` : ""}
-        ${!ex.noWeight && u === "lb" && usesPlates(ex, name) ? `<div class="reg-row sets-ctrls ex-plates-row"><span class="ctrl-lbl">Barra</span><div class="seg mini bar-toggle" role="group" aria-label="Barra">${(equipOf(ex, name) === "plates" ? [["none", "Sin barra"], ["women", "35"], ["men", "45"]] : [["women", "35 lb"], ["men", "45 lb"]]).map(([v, l]) =>
+        ${!noW && u === "lb" && usesPlates(ex, name) ? `<div class="reg-row sets-ctrls ex-plates-row"><span class="ctrl-lbl">Barra</span><div class="seg mini bar-toggle" role="group" aria-label="Barra">${(equipOf(ex, name) === "plates" ? [["none", "Sin barra"], ["women", "35"], ["men", "45"]] : [["women", "35 lb"], ["men", "45 lb"]]).map(([v, l]) =>
           `<button class="seg-btn calc-bar-btn${d.calcBar === v ? " active" : ""}" data-action="calc-bar" data-bar="${v}" data-k="${k}">${l}</button>`).join("")}</div></div>
         <div class="plate-hint ex-plate-hint" data-plates="${k}-w">${esc(exPlatesTxt(d))}</div>` : ""}
-        ${d.calcOpen && !ex.noWeight ? renderCalc(k, d) : ""}
+        ${d.calcOpen && !noW ? renderCalc(k, d) : ""}
         <div class="reg-row reps-row">
           <span class="reg-label">Reps
             <label class="switch mini">Iguales<input type="checkbox" class="reps-same-check" data-field="repsSame" data-k="${k}"${d.repsSame ? " checked" : ""}></label></span>
           <div class="reg-ctrl reps-ctrl">${repsInputs}</div>
         </div>
-        ${ex.noWeight ? "" : renderRpeRow(k, d)}
+        ${noW ? "" : renderRpeRow(k, d)}
         <div class="reg-row note-row">
           <textarea class="text-input note-input" rows="1" data-field="note" data-k="${k}" placeholder="Nota (opcional)" aria-label="Nota: cómo se sintió, molestias, ajustes">${esc(d.note)}</textarea>
         </div>
@@ -1240,15 +1273,41 @@
     renderSheet();
   }
 
+  // ---------- En casa (22/12/2026): cuenta para el día, no para récords, sugerencias ni historial ----------
+  // ¿Ya se registró en el gimnasio (o se marcó "No lo hice")? Eso no se pasa a "en casa" desde el día.
+  const gymLogged = (rec) => !!(rec && !rec.home && (rec.skipped || rec.completed || G.parseNum(rec.weight) > 0 || hasReps(rec)));
+  // El día está "en casa" si hay al menos uno en casa y el resto ya estaba resuelto en el gimnasio.
+  function dayAllHome(day) {
+    const recs = day.exercises.map((_, i) => S.data[G.slotKey(day.key, i, S.week)]);
+    return recs.some(G.isHome) && recs.every((r) => G.isHome(r) || gymLogged(r));
+  }
+  function setHome(k, dayObj, idx, ex, week, name) {
+    const prev = S.data[k] || { ...emptyRecord(ex.sets[week]), savedAt: null };
+    const homeName = name || G.homeName(prev, ex, G.effectiveName(S.data, dayObj.key, idx, ex));
+    const { altIdx, ...rest } = prev;
+    S.data[k] = { ...rest, altUsed: false, home: true, homeName };
+    if (S.drafts[k]) S.drafts[k].homeName = homeName;
+  }
+  // Volver al gimnasio: lo anotado en casa se borra (si no, contaría como marca del gimnasio). Pide confirmación si había algo.
+  function clearHome(keys) {
+    const logged = keys.filter((k) => { const r = S.data[k]; return r && (r.completed || G.parseNum(r.weight) > 0 || hasReps(r) || r.note); });
+    if (logged.length && !confirm(`Se borra lo anotado en casa (${logged.length} ejercicio${logged.length === 1 ? "" : "s"}). ¿Seguimos?`)) return false;
+    for (const k of keys) { delete S.data[k]; delete S.drafts[k]; }
+    return saveData();
+  }
+
   function saveEntry(k, complete) {
     const { ex, week } = exFromKey(k);
     const sets = ex.sets[week];
     const d = S.drafts[k];
     const prev = S.data[k] || {};
-    if (complete === true && !ex.noWeight && !hasReps(d)) { toast("Anotá las reps antes de marcarlo listo", "error"); return false; }
-    if (ex.perSetWeight) return savePerSet(k, ex, sets, d, prev, complete);
+    // en casa: peso y reps opcionales (cuenta como hecho, no entra en récords ni sugerencias)
+    const home = G.isHome(prev);
+    const noW = ex.noWeight || home;
+    if (complete === true && !noW && !hasReps(d)) { toast("Anotá las reps antes de marcarlo listo", "error"); return false; }
+    if (ex.perSetWeight && !home) return savePerSet(k, ex, sets, d, prev, complete);
     const w = G.parseNum(d.weight);
-    if (!ex.noWeight && !(w > 0)) { toast("Cargá el peso antes de guardar", "error"); return false; }
+    if (!noW && !(w > 0)) { toast("Cargá el peso antes de guardar", "error"); return false; }
     if (String(d.weight).trim() !== "" && !(w > 0)) { toast("El peso no es un número válido", "error"); return false; }
     const same = d.repsSameValue.trim();
     S.data[k] = {
@@ -1260,10 +1319,11 @@
       reps: d.repsSame ? Array(sets).fill(same) : d.reps.slice(0, sets).map((x) => String(x).trim()),
       repsSame: d.repsSame,
       repsSameValue: d.repsSame ? same : "",
-      ...(d.rpe ? { rpe: Number(d.rpe) } : {}),
-      ...(isDumbbell(ex, G.slotName(S.data, exFromKey(k).dayObj.key, exFromKey(k).idx, ex, week)) && d.dbCount ? { dbCount: d.dbCount } : {}),
-      altUsed: !!prev.altUsed,
-      ...(prev.altUsed ? { altIdx: prev.altIdx || 0 } : {}),
+      ...(d.rpe && !home ? { rpe: Number(d.rpe) } : {}),
+      ...(!home && isDumbbell(ex, G.slotName(S.data, exFromKey(k).dayObj.key, exFromKey(k).idx, ex, week)) && d.dbCount ? { dbCount: d.dbCount } : {}),
+      altUsed: !home && !!prev.altUsed,
+      ...(prev.altUsed && !home ? { altIdx: prev.altIdx || 0 } : {}),
+      ...(home ? { home: true, homeName: d.homeName.trim() || G.homeName(prev, ex, G.effectiveName(S.data, exFromKey(k).dayObj.key, exFromKey(k).idx, ex)) } : {}),
       unit: d.unit,
       savedAt: new Date().toISOString(),
     };
@@ -1340,7 +1400,12 @@
       const recReady = rec && !rec.skipped && (ex.perSetWeight
         ? Array.isArray(rec.setWeights) && rec.setWeights.some((x) => G.parseNum(x) > 0)
         : G.parseNum(rec.weight) > 0) && hasReps(rec);
-      if (ex.noWeight || recReady) {
+      // en casa se completa directo (si hay algo escrito en la hoja, se guarda junto)
+      if (G.isHome(rec) && S.drafts[k]) {
+        if (saveEntry(k, true)) { S.fx.done = k; render(); toast("Completado ✓ · en casa"); }
+        return;
+      }
+      if (ex.noWeight || recReady || G.isHome(rec)) {
         S.data[k] = { ...emptyRecord(ex.sets[week]), ...rec, completed: true, savedAt: new Date().toISOString() };
         S.fx.done = k;
         saveData(); render(); toast("Completado ✓"); return;
@@ -1552,6 +1617,45 @@
       if (S.data[k]) { S.data[k].altUsed = false; delete S.data[k].altIdx; }
       if (!saveData()) return;
       S.drafts[k].altOpen = false; render(); toast("Volviste al ejercicio original");
+    },
+    // ---------- En casa (22/12/2026) ----------
+    "toggle-home"(el) {
+      const k = el.dataset.k, d = S.drafts[k];
+      d.homeOpen = !d.homeOpen;
+      if (d.homeOpen) { d.altOpen = false; d.editOpen = false; d.skipOpen = false; }
+      render();
+    },
+    "use-home"(el) {
+      const k = el.dataset.k, d = S.drafts[k];
+      const { dayObj, idx, ex, week } = exFromKey(k);
+      const was = G.isHome(S.data[k]);
+      setHome(k, dayObj, idx, ex, week, d.homeName.trim());
+      if (!saveData()) return;
+      d.homeOpen = false; d.homeName = S.data[k].homeName;
+      render(); toast(was ? "Nombre guardado ✓" : "Esta semana: en casa");
+    },
+    "undo-home"(el) {
+      const k = el.dataset.k;
+      if (!clearHome([k])) return;
+      render(); toast("Volviste al ejercicio del gimnasio");
+    },
+    "day-home"() {
+      const day = currentDay();
+      const keys = day.exercises.map((_, i) => G.slotKey(day.key, i, S.week));
+      if (dayAllHome(day)) {
+        if (!clearHome(keys.filter((k) => G.isHome(S.data[k])))) return;
+        render(); toast("Volviste a la rutina del gimnasio");
+        return;
+      }
+      let n = 0;
+      day.exercises.forEach((ex, i) => {
+        const k = keys[i];
+        if (gymLogged(S.data[k]) || G.isHome(S.data[k])) return;
+        setHome(k, day, i, ex, S.week, "");
+        n++;
+      });
+      if (!saveData()) return;
+      render(); toast(n ? `En casa: ${n} ejercicio${n === 1 ? "" : "s"} · cuentan para el día, no para el historial` : "Ya estaba todo en casa");
     },
     "use-alt-cycle"(el) {
       const k = el.dataset.k, { dayObj, idx, ex } = exFromKey(k);

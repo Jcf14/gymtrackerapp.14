@@ -67,6 +67,7 @@
           errs.push(`${w}: alt debe ser texto, null o una lista de 1 o 2 textos`);
         if (!isStr(ex.rest)) errs.push(`${w}: falta rest`);
         if (ex.protocol !== undefined && !isStr(ex.protocol)) errs.push(`${w}: protocol debe ser un texto (u omitirse)`);
+        if (ex.home !== undefined && !isStr(ex.home)) errs.push(`${w}: home debe ser un texto (u omitirse)`);
         if (ex.how !== undefined && !(Array.isArray(ex.how) && ex.how.length > 0 && ex.how.every(isStr))) errs.push(`${w}: how debe ser una lista de pasos (textos) u omitirse`);
         if (ex.avoid !== undefined && !isStr(ex.avoid)) errs.push(`${w}: avoid debe ser un texto (u omitirse)`);
         if (ex.noWeight !== undefined && ex.noWeight !== true) errs.push(`${w}: noWeight solo puede ser true (u omitirse)`);
@@ -122,6 +123,11 @@
 
   // Alternativas de un ejercicio como lista (0, 1 o 2): otro ejercicio o el mismo con otro accesorio.
   const alts = (ex) => (Array.isArray(ex.alt) ? ex.alt : ex.alt ? [ex.alt] : []);
+
+  // En casa (22/12/2026): el registro cuenta como hecho, pero no entra en récords, sugerencias ni historial.
+  // ex.home = lo sugerido en la rutina (opcional); rec.homeName = lo que se hizo de verdad (editable en la hoja).
+  const isHome = (rec) => !!(rec && rec.home);
+  const homeName = (rec, ex, fallback) => (rec && rec.homeName) || (ex && ex.home) || fallback || (ex && ex.name) || "";
 
   // Protocolo de la semana (pausa, pulsos…): el del ejercicio, salvo que se haya hecho la alternativa.
   const slotProtocol = (rec, ex) => (rec && rec.altUsed && alts(ex).length ? "" : ex.protocol || "");
@@ -251,7 +257,7 @@
         for (let w = 0; w < 4; w++) {
           if (normName(slotName(data, d.key, idx, ex, w)) !== target) continue;
           const k = slotKey(d.key, idx, w), rec = data[k];
-          const weight = rec && !rec.skipped ? parseNum(rec.weight) : NaN;
+          const weight = rec && !rec.skipped && !rec.home ? parseNum(rec.weight) : NaN;
           if (!(weight > 0)) continue;
           const repsArr = repsNums(rec);
           const unit = recUnit(rec, r);
@@ -315,7 +321,7 @@
     for (let w = week - 1; w >= 0; w--) {
       if (name && normName(slotName(data, day, idx, ex, w)) !== name) continue;
       const rec = data[slotKey(day, idx, w)];
-      const weight = rec && !rec.skipped ? parseNum(rec.weight) : NaN;
+      const weight = rec && !rec.skipped && !rec.home ? parseNum(rec.weight) : NaN;
       if (weight > 0) return { weight, week: w, unit: (rec && rec.unit) || defaultUnit || "lb" };
     }
     return null;
@@ -718,6 +724,7 @@
             reps: rec.reps || [], repsSame: !!rec.repsSame, repsSameValue: rec.repsSameValue || "",
             ...(Array.isArray(rec.setWeights) ? { setWeights: rec.setWeights } : {}),
             ...(rec.skipped ? { skipped: true, skipReason: rec.skipReason || "" } : {}),
+            ...(rec.home ? { home: true, homeName: homeName(rec, ex, slotName(data, d.key, idx, ex, w)) } : {}),
             note: rec.note || "", completed: !!rec.completed, altUsed: !!rec.altUsed,
             ...(loggedRpe(rec) != null ? { rpe: loggedRpe(rec) } : {}),
             ...(dbCountOf(rec) ? { dbCount: dbCountOf(rec) } : {}),
@@ -732,7 +739,7 @@
   function historyRecords(hist, name) {
     if (!hist) return [];
     const target = normName(name);
-    return hist.sessions.filter((x) => x.weight > 0 && !x.skipped && normName(x.exercise) === target).map((x) => {
+    return hist.sessions.filter((x) => x.weight > 0 && !x.skipped && !x.home && normName(x.exercise) === target).map((x) => {
       const repsArr = repsNums(x);
       const unit = x.unit || "lb";
       return {
@@ -858,6 +865,8 @@
               reps: rec.reps || [],
               setWeights: Array.isArray(rec.setWeights) ? rec.setWeights : null,
               skipped: !!rec.skipped,
+              home: !!rec.home,
+              homeName: rec.home ? homeName(rec, ex, slotName(data, d.key, idx, ex, w)) : null,
               skipReason: rec.skipReason || "",
               repsText: repsText(rec),
               rpe: loggedRpe(rec),
@@ -894,7 +903,7 @@
     dataKey, slotKey, ovrKey, parseSlotKey, effectiveName, slotName, slotProtocol, alts, normName,
     parseNum, roundStep, fmtNum, barWeight, calcBar, repsText, PLATES_LB, platesFor, rpeOf, projectWeight, loggedRpe, EQUIP, inferEquip, loadScale, dbCountOf, defaultDbCount, dbTotal, migrateData, isSlowLift, MAX_JUMP,
     LB_PER_KG, otherUnit, convert, toLb, round1, roundHalf, recUnit, cmpW,
-    collectRecords, findMax, prHistory, lastRecord, chrono, prevWeight, repRange, repsNums, lastCycleS1, recommend, goalLabel, exerciseIndex, progressMode, QUALITY_JUMP,
+    isHome, homeName, collectRecords, findMax, prHistory, lastRecord, chrono, prevWeight, repRange, repsNums, lastCycleS1, recommend, goalLabel, exerciseIndex, progressMode, QUALITY_JUMP,
     weekFromStart, autoDayKey,
     isoDate, parseDate, dayId, cycleStart, plannedDate, dayDate, dayStatus,
     buildCycleExport, buildBackup, checkBackup,
