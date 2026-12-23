@@ -53,7 +53,8 @@ const AZUL = "FF1F3C56", CELESTE = "FFE8EFF6", GRIS = "FFF3F5F8", ROJO = "FFFDEC
             dia: d.day,
             fecha: (s && s.date) || (w.date ? w.date.slice(0, 10) : ""),
             semana: w.week,
-            ejercicio: w.exercise || ex.name,
+            // en casa (22/12/2026): lo que se hizo en casa, marcado; su peso no es marca del gimnasio
+            ejercicio: w.home ? `${w.homeName || w.exercise || ex.name} (en casa)` : w.exercise || ex.name,
             patron: ex.pattern || "",
             objetivo: w.target,
             peso: Array.isArray(w.setWeights) && w.setWeights.length ? w.setWeights.join(" · ") : peso > 0 ? peso : "",
@@ -61,9 +62,10 @@ const AZUL = "FF1F3C56", CELESTE = "FFE8EFF6", GRIS = "FFF3F5F8", ROJO = "FFFDEC
             lado: w.perSide != null ? w.perSide : "",
             reps: w.repsText || "",
             hecho: w.completed ? "✓" : "",
-            nota: [w.skipped ? `No hecho${w.skipReason ? `: ${w.skipReason}` : ""}` : "", w.note, w.altUsed ? "alternativa" : ""].filter(Boolean).join(" · "),
+            nota: [w.skipped ? `No hecho${w.skipReason ? `: ${w.skipReason}` : ""}` : "", w.note, w.altUsed ? "alternativa" : "", w.home ? `en casa, en lugar de ${w.exercise || ex.name}` : "", w.doneOn ? `hecho el día ${w.doneOn} (cambio de día)` : ""].filter(Boolean).join(" · "),
           });
           if (shade) row.eachCell({ includeEmpty: true }, (c) => { c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: GRIS } }; });
+          if (w.home) row.font = { color: { argb: "FF1E8FA3" } };
           if (/S4/.test(w.week)) row.getCell("semana").font = { color: { argb: "FF2E6DA4" } };
         }
       }

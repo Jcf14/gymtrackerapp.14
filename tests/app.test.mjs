@@ -62,7 +62,9 @@ async function boot({ storage = {}, routine = FIXTURE, published = [] } = {}) {
   const toast = () => $("#toast").textContent;
   const goTo = (week, day) => { click(`.week-btn[data-week="${week}"]`); click(`.day-btn[data-day="${day}"]`); };
   const openCard = (idx) => click($$(".card-head")[idx]);
-  return { w, $, $$, click, type, data, toast, goTo, openCard, errors, downloads };
+  // opciones de la hoja (alternativa, en casa, renombrar, no lo hice): viven en el menú ⋯ del encabezado
+  const tool = (s) => { if (!$(s)) click(".more-btn"); click(s); };
+  return { w, $, $$, click, type, data, toast, goTo, openCard, errors, downloads, tool };
 }
 
 test("arranca sin errores, en modo claro, con la rutina del JSON", async () => {
@@ -147,7 +149,7 @@ test("editar nombre guarda el override y no toca el peso (trampa §6.3 #1)", asy
   t.type(".weight-input", "200");
   t.click(".save-entry-btn");
   t.openCard(0);
-  t.click(".edit-btn");
+  t.tool(".edit-btn");
   t.type('[data-field="editName"]', "Hip thrust con banda");
   t.click(".save-name-btn");
   const d = t.data();
@@ -158,7 +160,7 @@ test("editar nombre guarda el override y no toca el peso (trampa §6.3 #1)", asy
   assert.match(t.$(".ex-name").textContent, /Hip thrust con banda/, "el nombre aplica a todas las semanas");
 
   t.openCard(0);
-  t.click(".edit-btn");
+  t.tool(".edit-btn");
   t.click(".reset-name-btn");
   assert.equal(t.data().ovr_A_0.name, null);
   assert.equal(t.$(".ex-name").textContent.trim(), "Hip thrust con barra libre (pausa 2s arriba)");
@@ -255,7 +257,7 @@ test("historial: lista con máximo, buscador, filtros y detalle con récords", a
 test("alternativa: usar esta semana, volver, y usar en todo el ciclo", async () => {
   const t = await boot();
   t.goTo(1, "A"); t.openCard(0);
-  t.click(".alt-btn");
+  t.tool(".alt-btn");
   t.click(".use-alt-btn");
   assert.equal(t.data().A_0_w1.altUsed, true);
   assert.match(t.$(".ex-name").textContent, /Hip thrust con mancuerna en banco · alternativa/);
@@ -263,9 +265,9 @@ test("alternativa: usar esta semana, volver, y usar en todo el ciclo", async () 
   assert.equal(t.data().A_0_w1.altUsed, true, "guardar conserva la alternativa");
   t.goTo(0, "A");
   assert.match(t.$(".ex-name").textContent, /pausa 2s/, "las otras semanas siguen con el original");
-  t.goTo(1, "A"); t.openCard(0); t.click(".alt-btn"); t.click(".undo-alt-btn");
+  t.goTo(1, "A"); t.openCard(0); t.tool(".alt-btn"); t.click(".undo-alt-btn");
   assert.equal(t.data().A_0_w1.altUsed, false);
-  t.click(".alt-btn"); t.click(".use-alt-cycle-btn");
+  t.tool(".alt-btn"); t.click(".use-alt-cycle-btn");
   assert.equal(t.data().ovr_A_0.name, "Hip thrust con mancuerna en banco");
   t.goTo(3, "A");
   assert.match(t.$(".ex-name").textContent, /Hip thrust con mancuerna en banco · editado/);
@@ -281,7 +283,13 @@ test("glosario: solo desde el botón ⓘ del encabezado", async () => {
   assert.ok(t.$("#sheet").hidden);
   t.goTo(2, "A"); t.openCard(0);
   assert.equal(t.$(".glossary-btn"), null, "las tarjetas ya no tienen botón de glosario");
+  // registro primero: las opciones viven en el menú ⋯ y aparecen al tocarlo
+  assert.equal(t.$$(".tools .tool-btn").length, 0, "menú cerrado al abrir la hoja");
+  t.click(".more-btn");
   assert.equal(t.$$(".tools .tool-btn").length, 4, "alternativa, en casa, renombrar y no lo hice");
+  assert.equal(t.$(".more-btn").getAttribute("aria-expanded"), "true");
+  t.click(".more-btn");
+  assert.equal(t.$(".more-menu"), null);
   assert.deepEqual(t.errors, []);
 });
 
@@ -336,7 +344,7 @@ test("equipo editable en la tarjeta (sirve para la alternativa) y RPE real", asy
   assert.equal(t.$(".equip-select").value, "barbell", "hip thrust con barra: Barra");
   assert.ok(t.$(".ex-plates-row"), "con barra hay discos");
   // la alternativa con mancuerna: deduce Mancuernas y no muestra discos
-  t.click(".alt-btn"); t.click(".use-alt-btn");
+  t.tool(".alt-btn"); t.click(".use-alt-btn");
   t.openCard(0);
   if (!t.$(".equip-select")) t.openCard(0);
   assert.equal(t.$(".equip-select").value, "dumbbell");
@@ -854,7 +862,7 @@ test("dos alternativas: se elige cuál y su peso queda bajo ese nombre", async (
   const r = structuredClone(FIXTURE);
   r.days[0].exercises[0].alt = ["Hip thrust con mancuerna en banco", "Hip thrust en máquina"];
   const t = await boot({ routine: r });
-  t.goTo(0, "A"); t.openCard(0); t.click(".alt-btn");
+  t.goTo(0, "A"); t.openCard(0); t.tool(".alt-btn");
   const opts = t.$$(".alt-opt");
   assert.equal(opts.length, 2);
   t.click(opts[1].querySelector(".use-alt-btn"));
@@ -864,7 +872,7 @@ test("dos alternativas: se elige cuál y su peso queda bajo ese nombre", async (
   assert.equal(t.data().A_0_w0.altIdx, 1, "guardar conserva cuál alternativa");
   t.click('.tab[data-tab="historial"]');
   assert.ok(t.$$(".hist-item").some((b) => /Hip thrust en máquina/.test(b.textContent) && /150 lb/.test(b.textContent)));
-  t.click('.tab[data-tab="rutina"]'); t.goTo(1, "A"); t.openCard(0); t.click(".alt-btn");
+  t.click('.tab[data-tab="rutina"]'); t.goTo(1, "A"); t.openCard(0); t.tool(".alt-btn");
   t.click(t.$$(".alt-opt")[0].querySelector(".use-alt-cycle-btn"));
   assert.equal(t.data().ovr_A_0.name, "Hip thrust con mancuerna en banco");
   assert.deepEqual(t.errors, []);
@@ -919,7 +927,7 @@ test("peso por serie (pirámide): un solo ejercicio, cada serie con su peso y re
 test("no lo hice: un ejercicio se marca como no hecho con motivo y se puede deshacer", async () => {
   const t = await boot();
   t.goTo(0, "A"); t.openCard(1);
-  t.click(".skip-ex-btn");
+  t.tool(".skip-ex-btn");
   t.click('.skip-ex-chip[data-reason="Sin tiempo"]');
   assert.equal(t.$(".skip-ex-input").value, "Sin tiempo");
   t.click(".save-skip-ex-btn");
@@ -932,7 +940,7 @@ test("no lo hice: un ejercicio se marca como no hecho con motivo y se puede desh
   t.openCard(1); t.click(".undo-skip-ex-btn");
   assert.equal(t.data().A_1_w0.skipped, undefined);
   // cargar peso después también lo saca de "no hecho"
-  t.click(".skip-ex-btn"); t.click(".save-skip-ex-btn");                 // después de deshacer la tarjeta sigue abierta
+  t.tool(".skip-ex-btn"); t.click(".save-skip-ex-btn");                 // después de deshacer la tarjeta sigue abierta
   t.openCard(1); t.type(".reps-same-input", "10"); t.type(".weight-input", "40"); t.click(".save-entry-btn");
   assert.equal(t.data().A_1_w0.skipped, undefined);
   assert.deepEqual(t.errors, []);
@@ -1046,8 +1054,15 @@ test("en casa: todo el día o un ejercicio; cuenta para el día, no para récord
   assert.equal(d.A_2_w1.home, true);
   assert.match(t.$(".home-note").textContent, /no cambia tus récords/);
   assert.match(t.$(".home-day-btn").textContent, /En casa ✓/);
+  // el día en casa se destaca: tarjeta turquesa con "En casa" y casita en la tira de días
+  assert.ok(t.$(".hero.home .home-badge"), "tarjeta del día en casa");
+  assert.match(t.$(".home-badge").textContent, /En casa/);
+  assert.ok(t.$('.day-btn.home[data-day="A"] .day-home'), "casita en la tira de días");
+  assert.equal(t.$('.day-btn[data-day="B"]').classList.contains("home"), false);
   const row = () => t.$$(".card")[0];
-  assert.match(row().querySelector(".ex-name").textContent, /Hip thrust con mancuerna en casa · en casa/);
+  assert.ok(row().classList.contains("home"));
+  assert.match(row().querySelector(".ex-name").textContent, /Hip thrust con mancuerna en casa/);
+  assert.match(row().querySelector(".row-max").textContent, /Casa/);
   assert.equal(row().querySelector(".cs-sug"), null, "en casa no hay sugerencia");
 
   // se completa directo, sin peso ni reps
@@ -1058,7 +1073,10 @@ test("en casa: todo el día o un ejercicio; cuenta para el día, no para récord
   t.openCard(0);
   assert.ok(t.$(".home-box"));
   assert.equal(t.$(".use-sug-btn"), null);
+  t.click(".more-btn");
   assert.equal(t.$(".alt-btn"), null, "en casa no se ofrece la alternativa del gimnasio");
+  assert.ok(t.$(".skip-ex-btn"));
+  t.click(".more-btn");
   t.type(".weight-input", "300"); t.type(".reps-same-input", "15");
   t.click(".save-done-btn");
   d = t.data();
@@ -1082,15 +1100,137 @@ test("en casa: todo el día o un ejercicio; cuenta para el día, no para récord
   d = t.data();
   assert.equal(d.A_0_w1, undefined);
   assert.equal(d.A_2_w1, undefined);
+  assert.equal(t.$(".hero.home"), null, "de vuelta en el gym, la tarjeta vuelve a su color");
+  assert.equal(t.$(".day-btn.home"), null);
 
   // un solo ejercicio en casa, con nombre propio
   t.openCard(1);
-  t.click(".home-btn");
+  t.tool(".home-btn");
   t.type(".home-name-input", "Sentadilla búlgara con mancuernas de casa");
   t.click(".use-home-btn");
   assert.equal(t.data().A_1_w1.homeName, "Sentadilla búlgara con mancuernas de casa");
   assert.match(t.$("#sheet h2").textContent, /de casa/);
   t.click(".undo-home-btn");
   assert.equal(t.data().A_1_w1, undefined);
+  assert.deepEqual(t.errors, []);
+});
+
+test("series de aproximación en el primer ejercicio con barra: se arman sobre el peso escrito", async () => {
+  const t = await boot();
+  t.goTo(0, "A"); t.openCard(0);
+  assert.ok(t.$(".ramp:not([open])"), "plegada: el registro queda a la vista");
+  assert.match(t.$(".ramp").textContent, /Escribí el peso de trabajo/);
+  t.type(".weight-input", "245");
+  assert.equal(t.$(".ramp-sum").textContent, "35 → 125 → 175 → 215", "el título resume la escalera");
+  const rows = () => t.$$(".ramp-list li").map((li) => li.textContent.replace(/\s+/g, " ").trim());
+  assert.deepEqual(rows(), ["1 Barra sola × 10 35 lb", "2 125 lb × 8 45 por lado", "3 175 lb × 5 45 + 25 por lado", "4 215 lb × 3 45 + 45 por lado", "245 lb series de trabajo"]);
+  // abierta a mano, sigue abierta después de un re-render (cambiar la barra)
+  t.$(".ramp summary").click(); t.$(".ramp").open = true;
+  t.click('.calc-bar-btn[data-bar="men"]');                 // con la barra de 45 cambia la escalera
+  assert.ok(t.$(".ramp[open]"));
+  assert.match(rows()[0], /45 lb/);
+  // el segundo ejercicio (búlgara, sin barra) no la lleva
+  t.click(".close-settings-btn"); t.openCard(1);
+  assert.equal(t.$(".ramp"), null);
+  // en S2 sale sobre el peso sugerido, sin escribir nada
+  t.click(".close-settings-btn"); t.openCard(0); t.click(".save-entry-btn");
+  t.goTo(1, "A"); t.openCard(0);
+  assert.match(t.$(".ramp-work").textContent, new RegExp(`${t.$(".use-sug-btn").dataset.value} lb`));
+  assert.deepEqual(t.errors, []);
+});
+
+test("la vez pasada: junto al registro, la última marca de ese ejercicio (y en core, las reps)", async () => {
+  const t = await boot();
+  t.goTo(0, "A"); t.openCard(0);
+  assert.equal(t.$(".last-time"), null, "sin marcas anteriores no hay línea");
+  t.type(".weight-input", "215");
+  t.$(".reps-same-check").checked = false;
+  t.$(".reps-same-check").dispatchEvent(new t.w.Event("change", { bubbles: true }));
+  t.$$(".rep-input").forEach((el, i) => { el.value = String(10 - i); el.dispatchEvent(new t.w.Event("input", { bubbles: true })); });
+  t.click(".save-entry-btn");
+  t.openCard(2);                                              // core sin peso (al guardar, la hoja ya se cerró)
+  t.type(".reps-same-input", "12"); t.click(".save-entry-btn");
+  t.goTo(1, "A"); t.openCard(0);
+  const line = () => t.$(".last-time").textContent.replace(/\s+/g, " ");
+  assert.match(line(), /La vez pasada S1 · .* · 215 lb × 10·9·8·7/);
+  t.click(".close-settings-btn"); t.openCard(2);
+  assert.match(line(), /S1 · 3×12 reps/);
+  assert.deepEqual(t.errors, []);
+});
+
+test("deslizar hacia los lados cambia de día (no con la hoja abierta ni en los campos)", async () => {
+  const t = await boot();
+  t.goTo(0, "A");
+  const swipe = (dx, dy = 0, target = t.$(".hero")) => {
+    const ev = (type, x, y) => {
+      const e = new t.w.Event(type, { bubbles: true });
+      const touch = [{ clientX: x, clientY: y }];
+      Object.defineProperty(e, type === "touchend" ? "changedTouches" : "touches", { value: touch });
+      if (type === "touchend") Object.defineProperty(e, "touches", { value: [] });
+      target.dispatchEvent(e);
+    };
+    ev("touchstart", 200, 300); ev("touchend", 200 + dx, 300 + dy);
+  };
+  const active = () => t.$(".day-btn.active").dataset.day;
+  swipe(-120);
+  assert.equal(active(), "B", "a la izquierda: día siguiente");
+  swipe(-120);
+  assert.equal(active(), "B", "en el último día no pasa nada");
+  swipe(120);
+  assert.equal(active(), "A", "a la derecha: día anterior");
+  swipe(-40);
+  assert.equal(active(), "A", "gesto corto: nada");
+  swipe(-100, 120);
+  assert.equal(active(), "A", "gesto más vertical que horizontal (scroll): nada");
+  t.openCard(0);
+  swipe(-120, 0, t.$(".weight-input"));
+  assert.equal(active(), "A", "con la hoja abierta: nada");
+  assert.deepEqual(t.errors, []);
+});
+
+test("cambio entre días: hago hoy la zancada del miércoles y la búlgara pasa a ese día", async () => {
+  const routine = structuredClone(FIXTURE);
+  routine.days.push({ ...structuredClone(routine.days[0]), key: "C", label: "Mié · C", dayName: "Miércoles", weekday: 3,
+    exercises: [{ ...structuredClone(routine.days[0].exercises[1]), name: "Zancada reversa en Smith", pattern: "Squat/Lunge (unilateral)", alt: null }, structuredClone(routine.days[0].exercises[2])] });
+  const t = await boot({ routine });
+  t.goTo(0, "A");
+  // el hip thrust no tiene con quién cambiarse (no hay otro thrust esa semana)
+  t.openCard(0); t.click(".more-btn");
+  assert.equal(t.$(".swap-btn"), null);
+  t.click(".close-settings-btn");
+
+  t.openCard(1);
+  t.tool(".swap-btn");
+  const opts = t.$$(".swap-box .alt-name").map((x) => x.textContent);
+  assert.deepEqual(opts, ["Zancada reversa en Smith · Miércoles"], "solo el mismo músculo");
+  t.click(".do-swap-btn");
+  assert.match(t.$("#sheet h2").textContent, /Zancada reversa en Smith/, "la hoja pasa al ejercicio de hoy");
+  assert.match(t.$(".swap-box").textContent, /Sentadilla búlgara pasa al miércoles/);
+  const row = () => t.$$(".card")[1];
+  assert.match(row().querySelector(".ex-name").textContent, /Zancada reversa en Smith/);
+  assert.match(row().querySelector(".swap-tag").textContent, /del miércoles/);
+
+  // registro: queda bajo la zancada (su espacio C_0) y cuenta para el lunes
+  t.type(".weight-input", "100"); t.type(".reps-same-input", "10"); t.click(".save-done-btn");
+  assert.equal(t.data().C_0_w0.weight, "100");
+  assert.equal(t.data().A_1_w0, undefined);
+  assert.match(t.$('.day-btn[data-day="A"] small').textContent, /1\/3/);
+  assert.match(t.$('.day-btn[data-day="C"] small').textContent, /0\/2/);
+  // la fila sigue abriendo la zancada, también desde el círculo
+  t.openCard(1);
+  assert.match(t.$("#sheet h2").textContent, /Zancada/);
+  t.click(".close-settings-btn");
+
+  // el miércoles: la búlgara pendiente, marcada como del lunes
+  t.click('.day-btn[data-day="C"]');
+  assert.match(t.$$(".card")[0].querySelector(".ex-name").textContent, /Sentadilla búlgara/);
+  assert.match(t.$$(".card")[0].querySelector(".swap-tag").textContent, /del lunes/);
+
+  // deshacer: cada uno vuelve a su día (lo registrado sigue en su ejercicio)
+  t.openCard(0);
+  t.click(".undo-swap-btn");
+  assert.deepEqual(t.data().meta.swaps, {});
+  assert.match(t.$$(".card")[0].querySelector(".ex-name").textContent, /Zancada reversa en Smith/);
+  assert.match(t.$('.day-btn[data-day="C"] small').textContent, /1\/2/);
   assert.deepEqual(t.errors, []);
 });

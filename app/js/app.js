@@ -46,6 +46,7 @@
     day: null,
     exIdx: null,        // ejercicio abierto en la hoja de detalle (S.sheet === "ex")
     exTab: "reg",       // pestaña de esa hoja: reg · how · hist
+    exMore: false,      // menú ⋯ de la hoja abierto (alternativa, en casa, renombrar, no lo hice)
     drafts: {},         // borradores por slotKey (sobreviven al re-render)
     histQuery: "",
     histFilter: "all",
@@ -175,6 +176,7 @@
     ban: '<circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     home: '<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/>',
+    more: '<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>',
   };
   const icon = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ""}</svg>`;
 
@@ -298,6 +300,52 @@
   function refreshExPlates(k) {
     const el = document.querySelector(`[data-plates="${k}-w"]`), d = S.drafts[k];
     if (el && d) el.textContent = exPlatesTxt(d);
+    const ramp = document.querySelector(`[data-ramp="${k}"]`);
+    if (ramp && d) ramp.innerHTML = rampList(k, d);
+    const sum = document.querySelector(`[data-ramp-sum="${k}"]`);
+    if (sum && d) sum.textContent = rampSummary(k, d);
+  }
+
+  // ---------- Series de aproximación (22/12/2026) ----------
+  // En el primer ejercicio del día si va con barra o discos (hip thrust, Smith…), o con "ramp": true en la rutina.
+  // "ramp": false la apaga. Se calculan sobre el peso escrito o, si no hay, el sugerido.
+  const BAR_LB = { women: 35, men: 45, none: 0 };
+  function rampApplies(ex, idx, name, rec) {
+    if (ex.noWeight || ex.perSetWeight || G.isHome(rec) || ex.ramp === false) return false;
+    return ex.ramp === true || (idx === 0 && usesPlates(ex, name));
+  }
+  // Peso de trabajo y escalera de una hoja (null si falta el peso o no está en lb)
+  function rampOf(k, d) {
+    const p = G.parseSlotKey(k), ex = exDef(p.day, p.idx);
+    const typed = G.parseNum(d.weight);
+    const work = typed > 0 ? typed : Number(d.rampBase) || 0;
+    if (!(work > 0) || d.unit !== "lb") return { work, sets: null };
+    return { work, sets: G.rampSets(work, BAR_LB[d.calcBar] ?? 35, "lb", G.isDeloadTarget(ex.targets[p.week])) };
+  }
+  // Resumen en el título plegado: "35 → 125 → 175 → 215"
+  function rampSummary(k, d) {
+    const { sets } = rampOf(k, d);
+    return sets && sets.length ? sets.map((s) => fmt(s.weight)).join(" → ") : "";
+  }
+  function rampList(k, d) {
+    const { work, sets } = rampOf(k, d);
+    if (!(work > 0)) return `<p class="ramp-empty">Escribí el peso de trabajo y te armo la escalera.</p>`;
+    if (d.unit !== "lb") return `<p class="ramp-empty">La escalera con discos está en lb: cambiá la unidad a lb.</p>`;
+    if (!sets.length) return `<p class="ramp-empty">Con ${fmt(work)} lb no hace falta aproximación: arrancá directo.</p>`;
+    return `<ol class="ramp-list">${sets.map((s, i) => `<li style="--i:${i}"><span class="ramp-n">${i + 1}</span>
+        <span class="ramp-w num">${s.empty ? "Barra sola" : `${fmt(s.weight)} lb`}</span> <span class="ramp-r">× ${s.reps}</span>
+        <span class="ramp-p">${s.empty ? `${fmt(s.weight)} lb` : s.plates && s.plates.plates.length ? `${s.plates.plates.map(fmt).join(" + ")} <small>por lado</small>` : ""}</span></li>`).join("")}
+      <li class="ramp-work"><span class="ramp-n">${icon("target")}</span><span class="ramp-w num">${fmt(work)} lb</span> <span class="ramp-r">series de trabajo</span><span class="ramp-p"></span></li></ol>`;
+  }
+  function renderRamp(k, d, ex, idx, name, rec, sug) {
+    if (!rampApplies(ex, idx, name, rec)) return "";
+    d.rampBase = sug && !sug.setWeights ? sug.value : "";
+    // plegada por defecto (el registro queda a la vista); el título ya muestra la escalera
+    return `<details class="ramp"${d.rampOpen ? " open" : ""}>
+      <summary data-action="ramp-toggle" data-k="${k}">${icon("layers")}<span class="ramp-title">Aproximación</span><span class="ramp-sum num" data-ramp-sum="${k}">${esc(rampSummary(k, d))}</span>${icon("chevron").replace('class="ic"', 'class="ic chev"')}</summary>
+      <div data-ramp="${k}">${rampList(k, d)}</div>
+      <p class="ramp-hint">No cuentan como series de trabajo. Rápidas y sin cansarte: ~60 s de descanso entre cada una y 2 min antes de la primera serie de trabajo.</p>
+    </details>`;
   }
   const EX_SKIP_REASONS = ["Sin tiempo", "Máquina ocupada", "Cansancio", "Molestia", "Otro"];
 
@@ -467,7 +515,7 @@
     const r = routine();
     if (!r) return renderEmpty();
     const day = currentDay();
-    const doneOf = (d) => d.exercises.filter((_, i) => { const r = S.data[G.slotKey(d.key, i, S.week)]; return r && (r.completed || r.skipped); }).length;
+    const doneOf = (d) => d.exercises.filter((_, i) => { const r = S.data[rowOf(d, i).k]; return r && (r.completed || r.skipped); }).length;
     const weeks = r.weekShort.map((w, i) => {
       const [main, sub] = splitWeek(w);
       return `<button class="seg-btn week-btn${i === S.week ? " active" : ""}" data-action="week" data-week="${i}">
@@ -477,8 +525,9 @@
       const n = d.exercises.length, done = doneOf(d);
       const abbr = d.label.split("·")[0].trim();
       const skipped = !!G.dayStatus(S.data, d.key, S.week);
-      return `<button class="day-btn ${d.type}${d.key === day.key ? " active" : ""}${done === n ? " complete" : ""}${skipped ? " skipped" : ""}" data-action="day" data-day="${d.key}" aria-label="${esc(d.dayName)}, día ${d.key}">
-        <span class="day-name">${esc(abbr)}</span><span class="day-key">${esc(d.key)}</span><small>${done}/${n}</small></button>`;
+      const home = dayHasHome(d);
+      return `<button class="day-btn ${d.type}${d.key === day.key ? " active" : ""}${done === n ? " complete" : ""}${skipped ? " skipped" : ""}${home ? " home" : ""}" data-action="day" data-day="${d.key}" aria-label="${esc(d.dayName)}, día ${d.key}${home ? ", en casa" : ""}">
+        <span class="day-name">${esc(abbr)}</span><span class="day-key">${esc(d.key)}${home ? `<i class="day-home" aria-hidden="true">${icon("home")}</i>` : ""}</span><small>${done}/${n}</small></button>`;
     }).join("");
     const n = day.exercises.length, done = doneOf(day);
     const C = 2 * Math.PI * 30;
@@ -504,15 +553,18 @@
     // En casa (22/12/2026): todo el día de una vez; cada ejercicio se puede cambiar en su hoja.
     const homeAll = dayAllHome(day);
     const homeBtn = st || S.skipOpen ? "" : `<button class="hero-chip home-day-btn${homeAll ? " on" : ""}" data-action="day-home" aria-pressed="${homeAll}">${icon("home")}${homeAll ? "En casa ✓" : "Entreno en casa"}</button>`;
-    const homeNote = homeAll || day.exercises.some((_, i) => G.isHome(S.data[G.slotKey(day.key, i, S.week)]))
+    const homeAny = dayHasHome(day);
+    const homeNote = homeAny
       ? `<p class="home-note">${icon("home")}<span>Lo hecho en casa cuenta para el día, pero no cambia tus récords, sugerencias ni historial.</span></p>` : "";
+    // Día en casa (pedido 22/12/2026: "que se destaquen de una forma diferente"): turquesa + casa de fondo.
     return `${browserNag()}${backupNag()}
       <div class="seg weeks" role="tablist" aria-label="Semana">${weeks}</div>
       <div class="days" role="tablist" aria-label="Día">${days}</div>
-      <section class="hero ${day.type}${st ? " skipped" : ""}">
+      <section class="hero ${day.type}${st ? " skipped" : ""}${homeAny && !st ? " home" : ""}">
+        ${homeAny && !st ? `<span class="hero-home-mark" aria-hidden="true">${icon("home")}</span>` : ""}
         <div class="hero-top">
           <div class="hero-text">
-            <div class="eyebrow">${esc(day.dayName)} · ${esc(r.weeks[S.week])}</div>
+            <div class="eyebrow">${homeAny && !st ? `<span class="home-badge">${icon("home")}${homeAll ? "En casa" : "Parte en casa"}</span>` : ""}${esc(day.dayName)} · ${esc(r.weeks[S.week])}</div>
             <h1 class="hero-title">${esc(main)}</h1>
             ${sub ? `<div class="hero-sub">${esc(sub)}</div>` : ""}
           </div>
@@ -584,9 +636,11 @@
     return d;
   }
 
-  function renderCard(day, ex, idx) {
+  function renderCard(rowDay, rowEx, rowIdx) {
     const w = S.week;
-    const k = G.slotKey(day.key, idx, w);
+    // cambio entre días: la fila muestra el ejercicio intercambiado (con sus datos, su sugerencia y su clave)
+    const row = rowOf(rowDay, rowIdx);
+    const { day, ex, idx, k, swapped } = row;
     const rec = S.data[k] || null;
     const home = G.isHome(rec);
     const name = home ? G.homeName(rec, ex, G.slotName(S.data, day.key, idx, ex, w)) : G.slotName(S.data, day.key, idx, ex, w);
@@ -595,7 +649,8 @@
     const u = cardUnit(day.key, idx, k, rec);
     // en casa no hay sugerencia ni récord: no se compara con el gimnasio
     const info = home ? null : recFor(day, ex, idx, w, name, u);
-    const tagTxt = home ? "en casa" : altUsed ? "alternativa" : name !== ex.name ? "editado" : "";
+    const tagTxt = home ? "" : altUsed ? "alternativa" : name !== ex.name ? "editado" : "";
+    const swapTag = swapped ? `<span class="swap-tag">${icon("swap")}del ${esc(day.dayName.toLowerCase())}</span>` : "";
     const repsTxt = G.repsText(rec);
     const saved = weightLine(rec);
     // Fila compacta (pedido 23/11/2026): de un vistazo, qué toca hoy, el peso sugerido (o lo registrado) y el máximo.
@@ -611,12 +666,12 @@
     const maxTxt = best ? `<span class="row-max"><span class="sr-only">Récord </span><span class="ex-max">${icon("trophy")}${fmt(best.weight)}${best.topReps ? `<small>×${best.topReps}</small>` : ""}</span></span>`
       : home ? `<span class="row-max home-tag">${icon("home")}Casa</span>` : ex.noWeight ? "" : `<span class="row-max none">Sin récord</span>`;
     const cls = `card row ${day.type}${done ? " done" : ""}${home ? " home" : ""}${rec && rec.skipped ? " skipped" : ""}${FX.done === k ? " fx-done" : ""}${FX.pr === k ? " fx-pr" : ""}${FX.saved === k ? " fx-saved" : ""}`;
-    return `<li class="${cls}" style="--i:${idx}" data-card="${k}">
+    return `<li class="${cls}${swapped ? " swapped" : ""}" style="--i:${rowIdx}" data-card="${k}">
         <button class="done-btn${FX.done === k ? " fx-pop" : ""}" data-action="toggle-done" data-k="${k}" aria-pressed="${done}" aria-label="${done ? "Completado" : "Marcar como completado"}">${icon("check")}</button>
-        <button class="card-head row-head" data-action="open-ex" data-idx="${idx}" aria-label="Abrir ${esc(name)}">
+        <button class="card-head row-head" data-action="open-ex" data-idx="${rowIdx}" aria-label="Abrir ${esc(name)}">
           <span class="row-main">
             <span class="ex-name">${ex.focus ? `<span class="focus-star" title="Foco del bloque">${icon("star")}<span class="sr-only">Foco: </span></span>` : ""}${esc(name)}${tagTxt ? ` <span class="edited">· ${tagTxt}</span>` : ""}</span>
-            <span class="row-meta"><span class="ex-target">${esc(prettyTarget(ex.targets[w]))}</span><span class="ex-rest">${icon("clock")}${esc(ex.rest)}</span></span>
+            <span class="row-meta">${swapTag}<span class="ex-target">${esc(prettyTarget(ex.targets[w]))}</span><span class="ex-rest">${icon("clock")}${esc(ex.rest)}</span></span>
           </span>
           <span class="row-side">${side}${maxTxt}</span>
           ${icon("chevron").replace('class="ic"', 'class="ic row-chev"')}
@@ -636,10 +691,11 @@
   const EX_TABS = [["reg", "Registrar"], ["how", "Cómo se hace"], ["hist", "Historial"]];
 
   function renderExSheet() {
-    const r = routine(), day = currentDay();
-    const idx = S.exIdx, ex = r && day && day.exercises[idx];
-    if (!ex) { S.sheet = false; return ""; }
-    const w = S.week, k = G.slotKey(day.key, idx, w);
+    const r = routine(), rowDay = currentDay();
+    if (!r || !rowDay || !rowDay.exercises[S.exIdx]) { S.sheet = false; return ""; }
+    // cambio entre días: la hoja es la del ejercicio que se muestra en esa fila (con su día de origen)
+    const { day, idx, ex, k } = rowOf(rowDay, S.exIdx);
+    const w = S.week;
     const rec = S.data[k] || null;
     const name = G.slotName(S.data, day.key, idx, ex, w);
     const u = cardUnit(day.key, idx, k, rec);
@@ -661,7 +717,10 @@
             <h2>${esc(home ? G.homeName(rec, ex, name) : name)}</h2>
             <div class="ex-sheet-meta">${home ? `<span class="ex-chip home">${icon("home")}En casa</span>` : modeChip(r, ex)}<span class="ex-chip today">${esc(prettyTarget(ex.targets[w]))}</span><span class="ex-chip">${icon("clock")}${esc(ex.rest)}</span>${rec && rec.completed ? `<span class="ex-chip ok">${icon("check")}Listo</span>` : ""}</div>
           </div>
-          <button class="icon-btn close-settings-btn" data-action="close-settings" aria-label="Cerrar">${icon("x")}</button>
+          <div class="ex-head-btns">
+            <button class="icon-btn more-btn${S.exMore ? " on" : ""}" data-action="toggle-more" aria-expanded="${!!S.exMore}" aria-label="Más opciones: alternativa, en casa, renombrar, no lo hice">${icon("more")}</button>
+            <button class="icon-btn close-settings-btn" data-action="close-settings" aria-label="Cerrar">${icon("x")}</button>
+          </div>
         </div>
       </div>
       <div class="ex-tabs" role="tablist" aria-label="Detalle del ejercicio" style="--t:${from}" data-to="${ti}">
@@ -707,6 +766,29 @@
       <button class="link-row ex-hist-btn" data-action="ex-history" data-k="${k}">${icon("chart")}<span>Ver historial completo</span>${icon("chevron")}</button>`;
   }
 
+  // "La vez pasada" (22/12/2026): la última marca de este ejercicio antes de esta semana, junto a los campos.
+  // Con peso: de todos los ciclos (lo de casa no cuenta). Sin peso (core): la última semana de este ciclo con reps.
+  function lastTimeLine(day, ex, idx, w, name, home) {
+    if (home) return "";
+    const short = (ws) => esc(splitWeek(ws || "")[0]);
+    let txt = "";
+    if (ex.noWeight) {
+      for (let pw = w - 1; pw >= 0 && !txt; pw--) {
+        const r = S.data[G.slotKey(day.key, idx, pw)];
+        if (r && !r.skipped && !G.isHome(r) && hasReps(r)) txt = `<b>${short(routine().weekShort[pw])}</b> · ${esc(G.repsText(r))} reps`;
+      }
+    } else {
+      const before = recordsOf(name).filter((r) => r.cycle < S.cycle || (r.cycle === S.cycle && r.week < w));
+      const r = G.lastRecord(before);
+      if (r) {
+        const when = r.cycle === S.cycle ? short(r.weekShort) : `Ciclo ${r.cycle} · ${short(r.weekShort)}`;
+        const wt = r.setWeights && r.setWeights.length ? r.setWeights.map((x) => fmt(G.parseNum(x) || 0)).join(" · ") : fmt(r.weight);
+        txt = `<b>${when}</b>${r.date ? ` · ${fmtDate(r.date, { day: "numeric", month: "short" })}` : ""} · <span class="num">${wt} ${r.unit}${r.dbCount === 2 ? " c/u" : ""}</span>${r.reps ? ` × ${esc(r.reps)}` : ""}${r.rpe != null ? ` · RPE ${r.rpe}` : ""}`;
+      }
+    }
+    return txt ? `<p class="last-time">${icon("refresh")}<span><span class="last-lbl">La vez pasada</span> ${txt}</span></p>` : "";
+  }
+
   function renderCardBody(day, ex, idx, k, rec, name, info) {
     const w = S.week;
     const sets = ex.sets[w];
@@ -742,7 +824,7 @@
           <button class="use-sug-btn" data-action="use-suggestion" data-k="${k}" data-value="${sug.value}"${sug.setWeights ? ` data-setweights="${sug.setWeights.join(",")}"` : ""}>Usar ${sug.setWeights ? sug.setWeights.map(fmt).join(" · ") : fmt(sug.value)} ${u}</button>
         </div>`
       : `<div class="insight none"><p class="why">${icon("info")}<span>Sin registros de este ejercicio: elegí un peso que te deje en el RPE pedido y ajustá con la 1ª serie.</span></p></div>`;
-    const altBox = !(d.altOpen && showAlt) ? "" : altUsed
+    const altBox = !((d.altOpen || altUsed) && showAlt) ? "" : altUsed
       ? `<div class="alt-box"><b>Esta semana hacés la alternativa</b>${esc(name)}
           <div class="row-btns"><button class="chip-btn undo-alt-btn" data-action="undo-alt" data-k="${k}">Volver a ${esc(baseName)}</button></div></div>`
       : `<div class="alt-box"><b>${altList.length > 1 ? "Alternativas" : "Alternativa"}</b>${altList.map((a) => `<div class="alt-opt">
@@ -772,14 +854,33 @@
     const unitSeg = `<div class="seg mini unit-toggle" role="group" aria-label="Unidad de este ejercicio">${["lb", "kg"].map((x) =>
       `<button class="seg-btn ex-unit-btn${u === x ? " active" : ""}" data-action="set-ex-unit" data-unit="${x}" data-k="${k}">${x}</button>`).join("")}</div>`;
 
-    return `<div class="card-body${FX.opened === idx ? " fx-open" : ""}">
-      ${insight}
-      <div class="tools">
+    // Orden (pedido 22/12/2026: "registro primero"): las opciones poco usadas viven en el menú ⋯ del encabezado;
+    // arriba solo queda lo que está activo (en casa, alternativa, no hecho), después la sugerencia y el registro.
+    // Cambio entre días (22/12/2026): solo con ejercicios del mismo grupo muscular de otro día de esta semana.
+    const partnerK = G.swapsOf(S.data)[k];
+    const partner = partnerK ? exFromKey(partnerK) : null;
+    const swapCands = partner ? [] : G.swapCandidates(routine(), S.data, day.key, idx, w);
+    const swapBox = partner
+      ? `<div class="alt-box swap-box"><b>${icon("swap")}Cambiado de día</b>
+          <span>${esc(G.slotName(S.data, partner.dayObj.key, partner.idx, partner.ex, w))} pasa al ${esc(day.dayName.toLowerCase())}.</span>
+          <div class="row-btns"><button class="chip-btn undo-swap-btn" data-action="undo-swap" data-k="${k}">Deshacer cambio</button></div></div>`
+      : !d.swapOpen ? ""
+      : `<div class="alt-box swap-box"><b>${icon("swap")}Cambiar por uno de otro día</b>
+          <span class="hint">Mismo músculo, misma semana. Se intercambian: este pasa a ese día.</span>
+          ${swapCands.map((c) => `<div class="alt-opt">
+            <div class="alt-name">${esc(c.name)} <small>· ${esc(c.dayName)}</small></div>
+            <div class="row-btns"><button class="chip-btn solid do-swap-btn" data-action="do-swap" data-k="${k}" data-other="${c.key}">Hacerlo hoy</button></div></div>`).join("")}
+          <div class="row-btns"><button class="chip-btn" data-action="toggle-swap" data-k="${k}">Cancelar</button></div></div>`;
+    const tools = !S.exMore ? "" : `<div class="tools more-menu">
         ${showAlt && !home ? `<button class="tool-btn alt-btn${d.altOpen || altUsed ? " on" : ""}" data-action="toggle-alt" data-k="${k}">${icon("swap")}${altUsed ? "Usando alt." : "Alternativa"}</button>` : ""}
+        ${swapCands.length && !(rec && rec.skipped) ? `<button class="tool-btn swap-btn${d.swapOpen ? " on" : ""}" data-action="toggle-swap" data-k="${k}">${icon("calendar")}Otro día</button>` : ""}
         ${(rec && rec.skipped) || home ? "" : `<button class="tool-btn home-btn${d.homeOpen ? " on" : ""}" data-action="toggle-home" data-k="${k}">${icon("home")}En casa</button>`}
         ${home ? "" : `<button class="tool-btn edit-btn${d.editOpen ? " on" : ""}" data-action="toggle-edit" data-k="${k}">${icon("pencil")}Renombrar</button>`}
         ${rec && rec.skipped ? "" : `<button class="tool-btn skip-ex-btn${d.skipOpen ? " on" : ""}" data-action="toggle-skip-ex" data-k="${k}">${icon("ban")}No lo hice</button>`}
-      </div>
+      </div>`;
+    return `<div class="card-body${FX.opened === idx ? " fx-open" : ""}">
+      ${tools}
+      ${swapBox}
       ${home ? "" : altBox}
       ${homeBox}
       ${home ? "" : editBox}
@@ -790,8 +891,11 @@
           <input class="text-input skip-ex-input" data-skipex="reason" data-k="${k}" value="${esc(d.skipReason || "")}" placeholder="Motivo (opcional)" aria-label="Motivo">
           <div class="row-btns"><button class="chip-btn solid save-skip-ex-btn" data-action="save-skip-ex" data-k="${k}">Marcar como no hecho</button>
             <button class="chip-btn" data-action="toggle-skip-ex" data-k="${k}">Cancelar</button></div></div>` : ""}
-      ${ex.perSetWeight && !home ? renderSetRows(ex, k, d, sets, u, unitSeg) : `<div class="reg">
+      ${insight}
+      ${rec && rec.skipped ? "" : renderRamp(k, d, ex, idx, name, rec, sug)}
+      ${ex.perSetWeight && !home ? renderSetRows(ex, k, d, sets, u, unitSeg, lastTimeLine(day, ex, idx, w, name, home)) : `<div class="reg">
         <div class="reg-title">Registro de hoy</div>
+        ${lastTimeLine(day, ex, idx, w, name, home)}
         ${noW ? "" : renderEquipRow(ex, name, k)}
         <div class="reg-row weight-row">
           <span class="reg-label">Peso${noW ? "<small>opcional</small>" : isDumbbell(ex, name) ? "<small>de una mancuerna</small>" : ""}</span>
@@ -850,7 +954,7 @@
   }
 
   // Peso por serie (pirámide): una fila por serie con su etiqueta, peso y reps.
-  function renderSetRows(ex, k, d, sets, u, unitSeg) {
+  function renderSetRows(ex, k, d, sets, u, unitSeg, lastLine = "") {
     const rows = Array.from({ length: sets }, (_, i) => `<div class="reg-row set-row">
         <span class="reg-label">${esc((ex.setLabels && ex.setLabels[i]) || `Serie ${i + 1}`)}<small>Serie ${i + 1} de ${sets}</small></span>
         <div class="reg-ctrl">
@@ -863,6 +967,7 @@
       `<button class="seg-btn calc-bar-btn${d.calcBar === v ? " active" : ""}" data-action="calc-bar" data-bar="${v}" data-k="${k}">${l}</button>`).join("")}</div>` : "";
     return `<div class="reg reg-sets">
         <div class="reg-title">Peso total por serie (con la barra)</div>
+        ${lastLine}
         <div class="reg-row sets-ctrls">${barSeg ? `<span class="ctrl-lbl">Barra</span>${barSeg}` : ""}<span class="ctrl-lbl">Unidad</span>${unitSeg}</div>
         ${rows}
         <div class="reg-row note-row">
@@ -1268,6 +1373,7 @@
   // Abre la hoja de detalle de un ejercicio del día en la pestaña pedida.
   function openEx(idx, tab) {
     const was = S.sheet === "ex";
+    if (!was || S.exIdx !== idx) S.exMore = false;
     S.sheet = "ex"; S.exIdx = idx; S.exTab = tab || "reg";
     if (!was) S.sheetFx = true;
     renderSheet();
@@ -1277,8 +1383,22 @@
   // ¿Ya se registró en el gimnasio (o se marcó "No lo hice")? Eso no se pasa a "en casa" desde el día.
   const gymLogged = (rec) => !!(rec && !rec.home && (rec.skipped || rec.completed || G.parseNum(rec.weight) > 0 || hasReps(rec)));
   // El día está "en casa" si hay al menos uno en casa y el resto ya estaba resuelto en el gimnasio.
+  // ---------- Cambio entre días (22/12/2026): qué ejercicio muestra cada fila ----------
+  // rowOf(día, fila) → { k, day, idx, ex, swapped }: el propio o, si se intercambió, el del otro día.
+  function rowOf(dayObj, i, w = S.week) {
+    const k = G.rowSlot(S.data, dayObj.key, i, w), p = G.parseSlotKey(k);
+    const d = p.day === dayObj.key ? dayObj : routine().days.find((x) => x.key === p.day);
+    return { k, day: d, idx: p.idx, ex: d.exercises[p.idx], swapped: p.day !== dayObj.key };
+  }
+  // Fila del día actual que muestra la clave k (para abrir su hoja).
+  function rowIdxOf(k) {
+    const day = currentDay();
+    const i = day ? day.exercises.findIndex((_, j) => rowOf(day, j).k === k) : -1;
+    return i >= 0 ? i : G.parseSlotKey(k).idx;
+  }
+  const dayHasHome = (day) => day.exercises.some((_, i) => G.isHome(S.data[rowOf(day, i).k]));
   function dayAllHome(day) {
-    const recs = day.exercises.map((_, i) => S.data[G.slotKey(day.key, i, S.week)]);
+    const recs = day.exercises.map((_, i) => S.data[rowOf(day, i).k]);
     return recs.some(G.isHome) && recs.every((r) => G.isHome(r) || gymLogged(r));
   }
   function setHome(k, dayObj, idx, ex, week, name) {
@@ -1416,10 +1536,10 @@
         if (saveEntry(k, true)) { S.sheet = false; S.fx.done = k; render(); toast("Guardado y completado ✓"); }
         return;
       }
-      openEx(idx, "reg");
+      openEx(rowIdxOf(k), "reg");
       toast("Anotá el peso y las reps para completarlo");
     },
-    "toggle-skip-ex"(el) { const d = S.drafts[el.dataset.k]; d.skipOpen = !d.skipOpen; render(); },
+    "toggle-skip-ex"(el) { const d = S.drafts[el.dataset.k]; d.skipOpen = !d.skipOpen; S.exMore = false; render(); },
     "skip-ex-reason"(el) {
       const d = S.drafts[el.dataset.k];
       d.skipReason = el.dataset.reason;
@@ -1443,11 +1563,41 @@
       if (!saveData()) return;
       render(); toast("Quitado: no hecho");
     },
-    "toggle-alt"(el) { const d = S.drafts[el.dataset.k]; d.altOpen = !d.altOpen; render(); },
+    "toggle-alt"(el) { const d = S.drafts[el.dataset.k]; d.altOpen = !d.altOpen; S.exMore = false; render(); },
+    // el <details> se abre solo; acá se recuerda para que un re-render no lo cierre
+    "ramp-toggle"(el) { const d = S.drafts[el.dataset.k]; if (d) d.rampOpen = !el.parentElement.open; },
+    // ---------- Cambio entre días (22/12/2026) ----------
+    "toggle-swap"(el) { const d = S.drafts[el.dataset.k]; d.swapOpen = !d.swapOpen; S.exMore = false; render(); },
+    "do-swap"(el) {
+      const k = el.dataset.k, other = el.dataset.other;
+      const a = exFromKey(k), b = exFromKey(other);
+      G.setSwap(S.data, a.day, a.idx, a.week, other);
+      if (!saveData()) return;
+      delete S.drafts[k]; delete S.drafts[other];
+      const bName = G.slotName(S.data, b.dayObj.key, b.idx, b.ex, b.week);
+      render();
+      toast(`Hoy: ${bName} · ${G.slotName(S.data, a.dayObj.key, a.idx, a.ex, a.week)} pasa al ${b.dayObj.dayName.toLowerCase()}`);
+    },
+    "undo-swap"(el) {
+      const k = el.dataset.k, p = G.parseSlotKey(k);
+      const other = G.swapsOf(S.data)[k];
+      G.setSwap(S.data, p.day, p.idx, p.week, null);
+      if (!saveData()) return;
+      delete S.drafts[k]; if (other) delete S.drafts[other];
+      render(); toast("Cambio deshecho: cada ejercicio vuelve a su día");
+    },
+    // menú ⋯ del encabezado de la hoja: abre las opciones en Registrar
+    "toggle-more"() {
+      S.exMore = !S.exMore;
+      if (S.exMore && S.exTab !== "reg") S.exTab = "reg";
+      renderSheet();
+      const panel = document.querySelector(".sheet-panel.ex");
+      if (panel && S.exMore) panel.scrollTop = 0;
+    },
     "toggle-edit"(el) {
       const k = el.dataset.k, d = S.drafts[k];
       const { dayObj, idx, ex } = exFromKey(k);
-      d.editOpen = !d.editOpen;
+      d.editOpen = !d.editOpen; S.exMore = false;
       if (d.editOpen) d.editName = G.effectiveName(S.data, dayObj.key, idx, ex);
       render();
     },
@@ -1580,7 +1730,7 @@
       const k = el.dataset.k, { dayObj, idx, ex, week } = exFromKey(k);
       const key = G.normName(G.slotName(S.data, dayObj.key, idx, ex, week));
       if (!histIndex().some((x) => x.key === key)) { toast("Todavía no hay registros de este ejercicio"); return; }
-      S.histReturn = { k, idx };
+      S.histReturn = { k, idx: rowIdxOf(k) };
       if (S.sheet === "ex") S.sheet = false;
       S.tab = "historial"; S.histEx = key; S.mergeOpen = false; S.fx.view = true;
       render(); window.scrollTo(0, 0);
@@ -1621,7 +1771,7 @@
     // ---------- En casa (22/12/2026) ----------
     "toggle-home"(el) {
       const k = el.dataset.k, d = S.drafts[k];
-      d.homeOpen = !d.homeOpen;
+      d.homeOpen = !d.homeOpen; S.exMore = false;
       if (d.homeOpen) { d.altOpen = false; d.editOpen = false; d.skipOpen = false; }
       render();
     },
@@ -1641,17 +1791,16 @@
     },
     "day-home"() {
       const day = currentDay();
-      const keys = day.exercises.map((_, i) => G.slotKey(day.key, i, S.week));
+      const rows = day.exercises.map((_, i) => rowOf(day, i)), keys = rows.map((x) => x.k);
       if (dayAllHome(day)) {
         if (!clearHome(keys.filter((k) => G.isHome(S.data[k])))) return;
         render(); toast("Volviste a la rutina del gimnasio");
         return;
       }
       let n = 0;
-      day.exercises.forEach((ex, i) => {
-        const k = keys[i];
+      rows.forEach(({ k, day: rd, idx: ri, ex }) => {
         if (gymLogged(S.data[k]) || G.isHome(S.data[k])) return;
-        setHome(k, day, i, ex, S.week, "");
+        setHome(k, rd, ri, ex, S.week, "");
         n++;
       });
       if (!saveData()) return;
@@ -1954,6 +2103,33 @@
     });
   }
 
+  // Deslizar para cambiar de día (22/12/2026): en la Rutina, a la izquierda = día siguiente, a la derecha = anterior.
+  // Solo gestos claramente horizontales; no con una hoja abierta ni empezando en un campo o en la tira de semanas.
+  function swipeDay(dir) {
+    const r = routine();
+    if (!r || S.tab !== "rutina" || S.sheet) return false;
+    const keys = r.days.map((d) => d.key), i = keys.indexOf(S.day) + dir;
+    if (i < 0 || i >= keys.length) return false;
+    actions.day({ dataset: { day: keys[i] } });
+    return true;
+  }
+  function setupDaySwipe() {
+    let sw = null;
+    document.addEventListener("touchstart", (e) => {
+      sw = null;
+      if (S.tab !== "rutina" || S.sheet || e.touches.length !== 1) return;
+      if (!e.target.closest("#root") || e.target.closest("input, textarea, select, .weeks, .sheet-panel")) return;
+      sw = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+    }, { passive: true });
+    document.addEventListener("touchend", (e) => {
+      if (!sw) return;
+      const p = e.changedTouches[0], dx = p.clientX - sw.x, dy = p.clientY - sw.y, dt = Date.now() - sw.t;
+      sw = null;
+      if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.8 || dt > 700) return;
+      swipeDay(dx < 0 ? 1 : -1);
+    }, { passive: true });
+  }
+
   async function boot() {
     S.theme = store.get(KEYS.theme, "light");
     S.equip = store.get(KEYS.equip, {}) || {};
@@ -1970,6 +2146,7 @@
     document.addEventListener("input", onInput);
     document.addEventListener("change", onChange);
     setupSheetDrag();
+    setupDaySwipe();
 
     if (S.cycle !== null) render();
     if (await refreshRoutine() || S.cycle === null) {

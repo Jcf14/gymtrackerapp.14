@@ -593,3 +593,62 @@ test("en casa: cuenta como hecho, pero no entra en récords, semana anterior ni 
   r.days[0].exercises[0].home = "";
   assert.match(G.validateRoutine(r).join(" "), /home debe ser un texto/);
 });
+
+test("series de aproximación: escalera hacia el peso de trabajo, con pocos discos", () => {
+  const txt = (sets) => sets.map((s) => `${s.weight}x${s.reps}${s.plates ? `[${s.plates.plates.join("+")}]` : ""}`).join(" ");
+  // hip thrust 245 con barra de mujer: barra sola, ~50%, ~70%, ~85%, un disco nuevo por escalón
+  assert.equal(txt(plain(G.rampSets(245, 35))), "35x10 125x8[45] 175x5[45+25] 215x3[45+45]");
+  assert.equal(txt(plain(G.rampSets(185, 45))), "45x10 95x8[25] 135x5[45] 155x3[45+10]");
+  // Smith sin barra: no hay "barra sola"
+  assert.equal(plain(G.rampSets(95, 0))[0].empty, undefined);
+  // descarga: solo barra y 60%
+  assert.equal(txt(plain(G.rampSets(135, 35, "lb", true))), "35x10 85x5[25]");
+  // con poco peso, la escalera se acorta (o no hace falta)
+  assert.equal(plain(G.rampSets(40, 35)).length, 0);
+  for (const w of [100, 155, 200, 245, 275, 315]) {
+    const s = plain(G.rampSets(w, 35));
+    s.forEach((x, i) => { if (i) assert.ok(x.weight - s[i - 1].weight >= 10, `${w}: escalones separados`); assert.ok(w - x.weight >= 10, `${w}: debajo del de trabajo`); if (x.plates) assert.equal(x.plates.rest, 0); });
+  }
+  const r = fixture();
+  r.days[0].exercises[1].ramp = "sí";
+  assert.match(G.validateRoutine(r).join(" "), /ramp debe ser true o false/);
+});
+
+test("cambio entre días: mismo grupo muscular, intercambio simétrico y fecha del día en que se hizo", () => {
+  // grupos: el patrón sin la variante; en tren superior, por el nombre
+  const g = (pattern, name = "x") => G.muscleGroup({ pattern, name });
+  assert.equal(g("Squat/Lunge (unilateral)"), g("Squat/Lunge (vertical)"));
+  assert.equal(g("Abducción (frontal)"), g("Abducción/rotación"));
+  assert.equal(g("Accesorio pantorrillas"), "accesorio pantorrillas");
+  assert.notEqual(g("Hinge (vertical)"), g("Squat/Lunge"));
+  assert.equal(g(null, "Curl concentrado con mancuerna"), "biceps");
+  assert.equal(g(null, "Curl femoral sentado"), null, "curl femoral no es bíceps");
+  assert.equal(g(null, "Press francés con mancuerna"), "triceps");
+
+  const r = fixture();
+  r.startDate = "2026-12-21";
+  r.days.push({ ...plain(r.days[0]), key: "C", label: "Mié · C", dayName: "Miércoles", weekday: 3,
+    exercises: [{ ...plain(r.days[0].exercises[1]), name: "Zancada reversa en Smith", pattern: "Squat/Lunge (unilateral)", alt: null }, plain(r.days[0].exercises[2])] });
+  assert.deepEqual(plain(G.validateRoutine(r)), []);
+  const data = {};
+  // candidatos para la búlgara del lunes (A_1): solo la zancada del miércoles
+  assert.deepEqual(plain(G.swapCandidates(r, data, "A", 1, 0)).map((c) => c.key), ["C_0_w0"]);
+  G.setSwap(data, "A", 1, 0, "C_0_w0");
+  assert.deepEqual(plain(data.meta.swaps), { A_1_w0: "C_0_w0", C_0_w0: "A_1_w0" });
+  assert.equal(G.rowSlot(data, "A", 1, 0), "C_0_w0", "el lunes, la fila 1 muestra la zancada");
+  assert.equal(G.rowSlot(data, "C", 0, 0), "A_1_w0", "el miércoles, la búlgara");
+  assert.equal(G.rowSlot(data, "A", 1, 1), "A_1_w1", "otras semanas no cambian");
+  assert.equal(G.doneOnDay(data, "C", 0, 0), "A");
+  // la zancada hecha el lunes: su peso queda bajo su nombre, con la fecha del lunes
+  data.C_0_w0 = { weight: "100", reps: ["10", "10", "10"], completed: true, unit: "lb" };
+  const recs = G.collectRecords({ 9: r }, { 9: data }, "Zancada reversa en Smith");
+  assert.equal(recs.length, 1);
+  assert.equal(recs[0].date, "2026-12-21");
+  assert.equal(G.collectRecords({ 9: r }, { 9: data }, "Sentadilla búlgara").length, 0);
+  const res = G.closeCycle(null, r, data, new Date("2026-12-22T00:00:00Z"));
+  assert.equal(res.hist.sessions.find((x) => x.exercise === "Zancada reversa en Smith").doneOn, "A");
+  assert.equal(G.buildCycleExport(r, data, "lb").days[2].exercises[0].weeks[0].doneOn, "A");
+  // deshacer desde cualquiera de los dos lados limpia los dos
+  G.setSwap(data, "C", 0, 0, null);
+  assert.deepEqual(plain(data.meta.swaps), {});
+});

@@ -73,6 +73,7 @@
         if (ex.noWeight !== undefined && ex.noWeight !== true) errs.push(`${w}: noWeight solo puede ser true (u omitirse)`);
         if (ex.fixedLoad !== undefined && ex.fixedLoad !== true) errs.push(`${w}: fixedLoad solo puede ser true (u omitirse)`);
         if (ex.focus !== undefined && ex.focus !== true) errs.push(`${w}: focus solo puede ser true (u omitirse)`);
+        if (ex.ramp !== undefined && typeof ex.ramp !== "boolean") errs.push(`${w}: ramp debe ser true o false (u omitirse)`);
         if (ex.focus && ex.noWeight) errs.push(`${w}: un ejercicio foco necesita peso (no puede ser noWeight)`);
         if (ex.unit !== undefined && ex.unit !== "lb" && ex.unit !== "kg") errs.push(`${w}: unit debe ser "lb" o "kg" (u omitirse)`);
         if (ex.step !== undefined && !(typeof ex.step === "number" && ex.step > 0)) errs.push(`${w}: step debe ser un número mayor que 0 (u omitirse)`);
@@ -191,6 +192,68 @@
     return o || plannedDate(routine, data, dayKey, week);
   }
 
+  // ---------- Cambiar ejercicios entre días (22/12/2026) ----------
+  // Pedido: "la máquina de talones de pie estaba ocupada e hice sentada; no hice las búlgaras el miércoles,
+  // hice la zancada en Smith que me tocaba el sábado". Dos ejercicios del MISMO grupo muscular (lógica de Bret)
+  // de distintos días de la misma semana se intercambian: data.meta.swaps = { "C_0_w0": "E_0_w0", "E_0_w0": "C_0_w0" }.
+  // Cada registro sigue en el espacio de SU ejercicio (el peso queda bajo el nombre correcto); lo que cambia
+  // es en qué día se muestra (y la fecha: la del día en que se hizo).
+  const swapsOf = (data) => (data && data.meta && data.meta.swaps) || {};
+  // Espacio que se muestra en la fila (día, ejercicio, semana): el propio o el intercambiado.
+  const rowSlot = (data, day, idx, week) => swapsOf(data)[slotKey(day, idx, week)] || slotKey(day, idx, week);
+  // Día en que se hace el ejercicio de un espacio (el suyo, o el del intercambio).
+  function doneOnDay(data, day, idx, week) {
+    const p = swapsOf(data)[slotKey(day, idx, week)];
+    return p ? parseSlotKey(p).day : day;
+  }
+  // Grupo muscular para intercambiar: el patrón de Contreras sin la variante ("Squat/Lunge (unilateral)" → squat;
+  // "Abducción/rotación" → abduccion); en tren superior (sin patrón) se deduce del nombre. null = no se intercambia.
+  function muscleGroup(ex) {
+    if (ex.pattern) return normName(ex.pattern).split(/[(/]/)[0].trim() || null;
+    const n = normName(ex.name);
+    if (/triceps|press frances|copa/.test(n)) return "triceps";
+    if (/curl/.test(n) && !/femoral/.test(n)) return "biceps";
+    if (/elevacion lateral|lateral/.test(n)) return "hombro lateral";
+    if (/face pull|posterior|reverse pec deck|pull-apart/.test(n)) return "hombro posterior";
+    if (/jalon|remo|pullover|dominada/.test(n)) return "espalda";
+    if (/press militar|arnold|press de hombro/.test(n)) return "hombro";
+    if (/pecho|press banca|apertura|pec deck|flexion/.test(n)) return "pecho";
+    return null;
+  }
+  // Candidatos para intercambiar con (day, idx) en la semana: mismo grupo, otro día, sin otro intercambio pendiente.
+  function swapCandidates(routine, data, day, idx, week) {
+    const d0 = routine.days.find((d) => d.key === day), ex0 = d0 && d0.exercises[idx];
+    const g = ex0 && muscleGroup(ex0);
+    if (!g) return [];
+    const sw = swapsOf(data), mine = slotKey(day, idx, week);
+    const out = [];
+    for (const d of routine.days) {
+      if (d.key === day) continue;
+      d.exercises.forEach((ex, i) => {
+        const k = slotKey(d.key, i, week);
+        if (muscleGroup(ex) !== g || (sw[k] && sw[k] !== mine)) return;
+        out.push({ day: d.key, dayName: d.dayName, label: d.label, idx: i, name: effectiveName(data, d.key, i, ex), key: k });
+      });
+    }
+    return out;
+  }
+  // Intercambia (o deshace, con other = null) en data.meta.swaps. Devuelve data.
+  function setSwap(data, day, idx, week, other) {
+    const meta = data.meta || (data.meta = {});
+    const sw = meta.swaps || (meta.swaps = {});
+    const mine = slotKey(day, idx, week);
+    if (sw[mine]) { delete sw[sw[mine]]; delete sw[mine]; }
+    if (other) {
+      if (sw[other]) { delete sw[sw[other]]; delete sw[other]; }
+      sw[mine] = other; sw[other] = mine;
+    }
+    return data;
+  }
+  // Fecha de un registro: la del día en que se hizo (si se intercambió, la del otro día).
+  function slotDate(routine, data, day, idx, week) {
+    return dayDate(routine, data, doneOnDay(data, day, idx, week), week);
+  }
+
   function dayStatus(data, dayKey, week) {
     const st = data && data.meta && data.meta.dayStatus && data.meta.dayStatus[dayId(dayKey, week)];
     return st && st.status ? st : null;
@@ -225,6 +288,39 @@
     const plates = best[units];
     const rest = side - units * 2.5;
     return { side, plates, rest: Math.round(rest * 100) / 100 };
+  }
+
+  // Series de aproximación (22/12/2026, pedido: "en hip thrust hago series de aprox porque es pesado y es el primero").
+  // Escalera clásica hacia el peso de trabajo: barra sola × 10 · 50% × 8 · 70% × 5 · 85% × 3 (en descarga, solo 60% × 5).
+  // Cada peso cae en uno que se arma con discos (barra + múltiplos de 5 lb) y lleva sus discos por lado.
+  // Se descartan los escalones pegados al anterior (< 10 lb) o al de trabajo: con poco peso, la escalera es más corta.
+  function rampSets(work, bar, unit = "lb", deload = false) {
+    if (!(work > 0) || !(bar >= 0)) return [];
+    const lb = unit !== "kg";
+    const step = lb ? 5 : 2.5, gap = lb ? 10 : 5;
+    const down = (w) => bar + Math.floor((w - bar) / step + 1e-9) * step;
+    // cerca del porcentaje (−8% / +5%), el peso que se carga con menos discos (a igual cantidad, el más cercano)
+    const nPlates = (w) => { const p = platesFor(w, bar); return p && p.rest === 0 ? p.plates.length : 99; };
+    const pick = (target) => {
+      if (!lb) return down(target);
+      let best = down(target);
+      for (let w = down(target * 0.92); w <= target * 1.05; w += step) {
+        if (w <= bar) continue;
+        const a = nPlates(w), b = nPlates(best);
+        if (a < b || (a === b && Math.abs(w - target) < Math.abs(best - target))) best = w;
+      }
+      return best;
+    };
+    const out = [];
+    if (bar > 0 && work - bar >= gap) out.push({ weight: bar, reps: 10, empty: true });
+    const steps = deload ? [[0.6, 5]] : [[0.5, 8], [0.7, 5], [0.85, 3]];
+    for (const [pct, reps] of steps) {
+      const w = pick(work * pct);
+      const last = out.length ? out[out.length - 1].weight : 0;
+      if (w <= bar || w - last < gap || work - w < gap) continue;
+      out.push({ weight: w, reps, pct: Math.round(pct * 100) });
+    }
+    return out.map((s) => ({ ...s, plates: lb && s.weight > bar ? platesFor(s.weight, bar) : null }));
   }
 
   function barWeight(bar, unit, custom) {
@@ -264,7 +360,7 @@
           out.push({
             cycle: Number(c), week: w, key: k, day: d.key, weight, unit, weightLb: toLb(weight, unit), reps: repsText(rec), repsArr,
             setWeights: Array.isArray(rec.setWeights) ? rec.setWeights : null,
-            topReps: topRepsOf(rec, repsArr), date: dayDate(r, data, d.key, w) || rec.savedAt || null, savedAt: rec.savedAt || null,
+            topReps: topRepsOf(rec, repsArr), date: slotDate(r, data, d.key, idx, w) || rec.savedAt || null, savedAt: rec.savedAt || null,
             note: rec.note || "", completed: !!rec.completed, altUsed: !!rec.altUsed, weekShort: r.weekShort[w],
             protocol: slotProtocol(rec, ex), target: ex.targets[w], rpe: loggedRpe(rec), dbCount: dbCountOf(rec),
           });
@@ -719,7 +815,8 @@
           sessions.push({
             cycle: routine.cycle, week: w, weekShort: routine.weekShort[w], day: d.key,
             exercise: slotName(data, d.key, idx, ex, w), protocol: slotProtocol(rec, ex), pattern: ex.pattern, type: d.type, noWeight: !!ex.noWeight, target: ex.targets[w],
-            date: dayDate(routine, data, d.key, w) || rec.savedAt || null,
+            date: slotDate(routine, data, d.key, idx, w) || rec.savedAt || null,
+            ...(doneOnDay(data, d.key, idx, w) !== d.key ? { doneOn: doneOnDay(data, d.key, idx, w) } : {}),
             weight: weight > 0 && !rec.skipped ? weight : null, unit: weight > 0 && !rec.skipped ? recUnit(rec, routine) : null,
             reps: rec.reps || [], repsSame: !!rec.repsSame, repsSameValue: rec.repsSameValue || "",
             ...(Array.isArray(rec.setWeights) ? { setWeights: rec.setWeights } : {}),
@@ -865,6 +962,7 @@
               reps: rec.reps || [],
               setWeights: Array.isArray(rec.setWeights) ? rec.setWeights : null,
               skipped: !!rec.skipped,
+              doneOn: doneOnDay(data, d.key, idx, w) !== d.key ? doneOnDay(data, d.key, idx, w) : null,
               home: !!rec.home,
               homeName: rec.home ? homeName(rec, ex, slotName(data, d.key, idx, ex, w)) : null,
               skipReason: rec.skipReason || "",
@@ -901,9 +999,9 @@
     DAY_KEYS, BARS, STEP,
     targetSetCount, isDeloadTarget, hasPlusWeight, validateRoutine,
     dataKey, slotKey, ovrKey, parseSlotKey, effectiveName, slotName, slotProtocol, alts, normName,
-    parseNum, roundStep, fmtNum, barWeight, calcBar, repsText, PLATES_LB, platesFor, rpeOf, projectWeight, loggedRpe, EQUIP, inferEquip, loadScale, dbCountOf, defaultDbCount, dbTotal, migrateData, isSlowLift, MAX_JUMP,
+    parseNum, roundStep, fmtNum, barWeight, calcBar, repsText, PLATES_LB, platesFor, rampSets, rpeOf, projectWeight, loggedRpe, EQUIP, inferEquip, loadScale, dbCountOf, defaultDbCount, dbTotal, migrateData, isSlowLift, MAX_JUMP,
     LB_PER_KG, otherUnit, convert, toLb, round1, roundHalf, recUnit, cmpW,
-    isHome, homeName, collectRecords, findMax, prHistory, lastRecord, chrono, prevWeight, repRange, repsNums, lastCycleS1, recommend, goalLabel, exerciseIndex, progressMode, QUALITY_JUMP,
+    isHome, homeName, swapsOf, rowSlot, doneOnDay, muscleGroup, swapCandidates, setSwap, slotDate, collectRecords, findMax, prHistory, lastRecord, chrono, prevWeight, repRange, repsNums, lastCycleS1, recommend, goalLabel, exerciseIndex, progressMode, QUALITY_JUMP,
     weekFromStart, autoDayKey,
     isoDate, parseDate, dayId, cycleStart, plannedDate, dayDate, dayStatus,
     buildCycleExport, buildBackup, checkBackup,

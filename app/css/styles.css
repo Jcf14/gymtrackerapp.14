@@ -971,15 +971,80 @@ textarea.text-input { resize: none; min-height: 44px; }
 [data-vt="sheet-close"]::view-transition-old(root), [data-vt="sheet-close"]::view-transition-new(root) { animation: none; }
 
 /* ---------- En casa (22/12/2026): cuenta para el día, no para récords ni historial ---------- */
-.home-day-btn.on { background: #fff; color: var(--primary); }
+.home-day-btn.on { background: #fff; color: var(--home-deep); }
 .home-note { position: relative; display: flex; align-items: flex-start; gap: 8px; margin: 12px 0 0; padding: 10px 12px; border-radius: var(--r); background: rgba(255, 255, 255, .14); font-size: 13px; line-height: 1.35; }
 .home-note .ic { flex: none; width: 16px; height: 16px; margin-top: 1px; }
-.row-max.home-tag { display: inline-flex; align-items: center; gap: 3px; color: var(--lower); font-weight: 600; }
+.row-max.home-tag { display: inline-flex; align-items: center; gap: 3px; color: var(--home); font-weight: 600; }
 .row-max.home-tag .ic { width: 12px; height: 12px; }
-.card.row.home:not(.done) { background: linear-gradient(90deg, var(--primary-soft), transparent 70%); }
-.ex-chip.home { background: var(--primary-soft); color: var(--lower); }
+.card.row.home:not(.done) { background: linear-gradient(90deg, var(--home-soft), transparent 75%); box-shadow: inset 3px 0 0 var(--home), var(--shadow-1); }
+.ex-chip.home { background: var(--home-soft); color: var(--home); }
 .home-box b { display: flex; align-items: center; gap: 5px; }
 .home-box b .ic { width: 14px; height: 14px; }
 .home-box .text-input { margin: 8px 0 6px; }
 /* con 4 herramientas (alternativa, en casa, renombrar, no lo hice) no entran en una fila del iPhone: 2 × 2 */
 .tools:has(> .tool-btn:nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; }
+
+/* ---------- Días en casa: turquesa (pedido 22/12/2026: "que se destaquen de una forma diferente") ---------- */
+:root { --home: #1E8FA3; --home-soft: #E0F3F6; --home-deep: #145F6E; --hero-home: linear-gradient(140deg, #145F6E 0%, #1E8FA3 55%, #4FBFCF 100%); }
+:root[data-theme="dark"] { --home: #5CC6D6; --home-soft: #15323A; --home-deep: #145F6E; }
+@media (prefers-color-scheme: dark) { :root[data-theme="auto"] { --home: #5CC6D6; --home-soft: #15323A; } }
+.hero.home { background: var(--hero-home); box-shadow: 0 10px 30px rgba(20, 95, 110, .3); }
+.hero.home::before { background: radial-gradient(closest-side, rgba(180, 240, 245, .35), transparent); }
+.hero-home-mark { position: absolute; right: -18px; bottom: -22px; width: 150px; height: 150px; color: rgba(255, 255, 255, .1); pointer-events: none; }
+.hero-home-mark .ic { width: 100%; height: 100%; stroke-width: 1.4; }
+.home-badge { display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; padding: 2px 8px 2px 6px; border-radius: 99px; background: rgba(255, 255, 255, .2); color: #fff; font-weight: 700; }
+.home-badge .ic { width: 12px; height: 12px; }
+.day-btn.home .day-key { box-shadow: inset 0 0 0 2.5px var(--home), var(--shadow-1); }
+.day-btn.home.active .day-key { background: var(--hero-home); color: #fff; box-shadow: 0 4px 14px rgba(20, 95, 110, .35); }
+.day-btn.home small { color: var(--home); }
+.day-home { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--home); color: #fff; box-shadow: 0 0 0 2px var(--bg); }
+.day-home .ic { width: 11px; height: 11px; stroke-width: 2.4; }
+
+/* ---------- Series de aproximación (22/12/2026) ---------- */
+.ramp { margin-top: 10px; border-radius: var(--r); background: var(--surface-2); font-size: 14px; }
+.ramp summary { display: flex; align-items: center; gap: 8px; padding: 12px 14px; list-style: none; cursor: pointer; font-weight: 700; color: var(--text); }
+.ramp summary::-webkit-details-marker { display: none; }
+.ramp summary .ic { width: 16px; height: 16px; color: var(--lower); }
+.ramp summary small { font-size: 12px; font-weight: 500; color: var(--text-3); }
+.ramp summary .chev { margin-left: auto; color: var(--text-3); transition: transform .25s var(--ease); }
+.ramp[open] summary .chev { transform: rotate(90deg); }
+.ramp-list { list-style: none; margin: 0; padding: 0 14px; }
+.ramp-list li { display: grid; grid-template-columns: 24px auto auto 1fr; align-items: baseline; gap: 8px; padding: 8px 0; border-top: 1px solid var(--hairline); animation: ramp-in .35s var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms); }
+.ramp-n { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--primary-soft); color: var(--lower); font-size: 12px; font-weight: 700; align-self: center; }
+.ramp-n .ic { width: 13px; height: 13px; }
+.ramp-w { font-family: var(--display); font-size: 18px; font-weight: 700; }
+.ramp-r { color: var(--text-2); font-weight: 600; }
+.ramp-p { justify-self: end; color: var(--text-2); font-size: 13px; text-align: right; }
+.ramp-p small { color: var(--text-3); }
+.ramp-work .ramp-n { background: var(--cta); color: #fff; }
+.ramp-work .ramp-w { color: var(--lower); }
+.ramp-empty, .ramp-hint { margin: 0; padding: 4px 14px 12px; color: var(--text-2); font-size: 13px; }
+.ramp-hint { padding-top: 8px; border-top: 1px solid var(--hairline); margin: 0 14px; padding-left: 0; padding-right: 0; color: var(--text-3); font-size: 12.5px; }
+@keyframes ramp-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .ramp-list li { animation: none; } }
+
+/* ---------- Hoja: registro primero (22/12/2026) ---------- */
+.ex-head-btns { display: flex; gap: 8px; flex: none; }
+.ex-sheet-head .more-btn .ic { width: 18px; height: 18px; fill: currentColor; }
+.ex-sheet-head .more-btn.on { background: var(--primary-soft); color: var(--lower); }
+.more-menu { display: grid; grid-template-columns: 1fr 1fr; margin-top: 0; margin-bottom: 10px; animation: menu-in .22s var(--ease) both; }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-6px); } }
+.last-time { display: flex; align-items: flex-start; gap: 7px; margin: 2px 0 10px; padding: 8px 10px; border-radius: 10px; background: var(--surface); color: var(--text-2); font-size: 13px; line-height: 1.35; }
+.last-time .ic { flex: none; width: 14px; height: 14px; margin-top: 2px; color: var(--lower); }
+.last-time b { color: var(--text); font-weight: 700; }
+.last-time .num { color: var(--text); font-weight: 700; }
+.last-lbl { display: block; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-3); }
+.ramp-title { flex: none; }
+.ramp-sum { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--display); font-size: 16px; font-weight: 600; color: var(--lower); }
+.ramp[open] .ramp-sum { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .more-menu { animation: none; } }
+
+/* ---------- Cambio entre días (22/12/2026) ---------- */
+.swap-tag { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px 1px 5px; border-radius: 99px; background: var(--gold-soft); color: #8A6A0E; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+:root[data-theme="dark"] .swap-tag { color: var(--gold); }
+.swap-tag .ic { width: 11px; height: 11px; }
+.card.row.swapped .done-btn { border-style: dashed; }
+.swap-box b { display: flex; align-items: center; gap: 5px; }
+.swap-box b .ic { width: 14px; height: 14px; }
+.swap-box > span { display: block; font-weight: 500; margin: 4px 0 2px; }
+.swap-box .alt-name small { color: var(--text-3); font-weight: 600; }
