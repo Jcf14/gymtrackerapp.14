@@ -204,7 +204,7 @@
     { id: "protocolo", term: "Protocolo", text: "Detalle de cómo se hace el ejercicio en este ciclo (pausa arriba, agarre neutro, pies adelante…). Es solo descriptivo: el mismo nombre es el mismo ejercicio para el historial, el récord y las sugerencias. Si una variante cambia mucho la carga (como el hip thrust con pulsos, más liviano), lleva otro nombre." },
     { id: "piramide", term: "Pirámide de Bret (hip thrust)", text: "4 series al principio de la sesión: ~15 reps, ~10 con más peso, ~5 con el peso más alto y ~20 con banda en las rodillas y menos peso. Los pesos NO cambian en las 4 semanas: se progresa sumando reps (meta de reps totales ~50 → 60 → 65 → 70). Lockout completo, sin reps sucias. Bret lo recomienda 2–3 veces al año." },
     { id: "alternativa", term: "Alternativa", text: "Ejercicio de reemplazo si la máquina o la barra están ocupadas. \"Usar esta semana\" lo marca solo en esa semana; \"Usar en todo el ciclo\" cambia el nombre en las 4 semanas." },
-    { id: "casa", term: "En casa", text: "Para los días que entrenás en casa (mancuernas, bandas y banca). \"Entreno en casa\" pasa todo el día; en cada ejercicio, Registrar → En casa. Cuenta para completar el día, pero no cambia tus récords, sugerencias ni historial: el peso de casa no se compara con el del gimnasio." },
+    { id: "casa", term: "En casa", text: "Para los días que entrenás en casa (mancuernas, bandas y banca). \"En casa\" en la tarjeta del día pasa todo el día; en cada ejercicio, ⋯ → En casa. Cuenta para completar el día, pero no cambia tus récords, sugerencias ni historial: el peso de casa no se compara con el del gimnasio." },
   ];
 
 
@@ -318,35 +318,39 @@
   }
 
   // ---------- Series de aproximación (22/12/2026) ----------
-  // En el primer ejercicio del día si va con barra o discos (hip thrust, Smith…), o con "ramp": true en la rutina.
-  // "ramp": false la apaga. Se calculan sobre el peso escrito o, si no hay, el sugerido.
+  // En el primer ejercicio de cada día, con cualquier equipo (23/12/2026: "todos los días el primer ejercicio"),
+  // o con "ramp": true en la rutina; "ramp": false la apaga. Sobre el peso escrito o, si no hay, el sugerido.
   const BAR_LB = { women: 35, men: 45, none: 0 };
   function rampApplies(ex, idx, name, rec) {
     if (ex.noWeight || ex.perSetWeight || G.isHome(rec) || ex.ramp === false) return false;
-    return ex.ramp === true || (idx === 0 && usesPlates(ex, name));
+    return ex.ramp === true || idx === 0;
   }
   // Peso de trabajo y escalera de una hoja (null si falta el peso o no está en lb)
   function rampOf(k, d) {
     const p = G.parseSlotKey(k), ex = exDef(p.day, p.idx);
     const typed = G.parseNum(d.weight);
     const work = typed > 0 ? typed : Number(d.rampBase) || 0;
-    if (!(work > 0) || d.unit !== "lb") return { work, sets: null };
-    return { work, sets: G.rampSets(work, BAR_LB[d.calcBar] ?? 35, "lb", G.isDeloadTarget(ex.targets[p.week])) };
+    if (!(work > 0)) return { work, sets: null };
+    const name = slotNameOf(p.day, p.idx, p.week), deload = G.isDeloadTarget(ex.targets[p.week]);
+    const plates = usesPlates(ex, name) && d.unit === "lb";
+    const bar = plates ? BAR_LB[d.calcBar] ?? 35 : 0;
+    return { work, plates, bar, sets: plates ? G.rampSets(work, bar, "lb", deload) : G.rampScale(work, scaleOf(ex, name, d.unit), deload) };
   }
+  const rampLabel = (s, r) => (!s.empty ? fmt(s.weight) : r.plates ? (r.bar > 0 ? "Barra" : "Sin discos") : "Sin peso");
   // Resumen en el título plegado: "125 → 175"
   function rampSummary(k, d) {
-    const { sets } = rampOf(k, d);
-    return sets && sets.length ? sets.map((s) => fmt(s.weight)).join(" → ") : "";
+    const r = rampOf(k, d);
+    return r.sets && r.sets.length ? r.sets.map((s) => rampLabel(s, r)).join(" → ") : "";
   }
   function rampList(k, d) {
-    const { work, sets } = rampOf(k, d);
+    const r = rampOf(k, d), { work, sets } = r, u = d.unit;
     if (!(work > 0)) return `<p class="ramp-empty">Escribí el peso de trabajo y te armo la escalera.</p>`;
-    if (d.unit !== "lb") return `<p class="ramp-empty">La escalera con discos está en lb: cambiá la unidad a lb.</p>`;
-    if (!sets.length) return `<p class="ramp-empty">Con ${fmt(work)} lb no hace falta aproximación: arrancá directo.</p>`;
+    if (!sets.length) return `<p class="ramp-empty">Con ${fmt(work)} ${u} no hace falta aproximación: arrancá directo.</p>`;
+    const wTxt = (s) => (s.empty ? (r.plates ? (r.bar > 0 ? "Barra sola" : "Sin discos") : "Sin peso") : `${fmt(s.weight)} ${u}`);
     return `<ol class="ramp-list">${sets.map((s, i) => `<li style="--i:${i}"><span class="ramp-n">${i + 1}</span>
-        <span class="ramp-w num">${s.empty ? "Barra sola" : `${fmt(s.weight)} lb`}</span> <span class="ramp-r">× ${s.reps}</span>
-        <span class="ramp-p">${s.empty ? `${fmt(s.weight)} lb` : s.plates && s.plates.plates.length ? `${s.plates.plates.map(fmt).join(" + ")} <small>por lado</small>` : ""}</span></li>`).join("")}
-      <li class="ramp-work"><span class="ramp-n">${icon("target")}</span><span class="ramp-w num">${fmt(work)} lb</span> <span class="ramp-r">series de trabajo</span><span class="ramp-p"></span></li></ol>`;
+        <span class="ramp-w num">${wTxt(s)}</span> <span class="ramp-r">× ${s.reps}</span>
+        <span class="ramp-p">${s.empty && r.plates && r.bar > 0 ? `${fmt(s.weight)} lb` : s.plates && s.plates.plates.length ? `${s.plates.plates.map(fmt).join(" + ")} <small>por lado</small>` : ""}</span></li>`).join("")}
+      <li class="ramp-work"><span class="ramp-n">${icon("target")}</span><span class="ramp-w num">${fmt(work)} ${u}</span> <span class="ramp-r">series de trabajo</span><span class="ramp-p"></span></li></ol>`;
   }
   const EX_SKIP_REASONS = ["Sin tiempo", "Máquina ocupada", "Cansancio", "Molestia", "Otro"];
 
@@ -553,8 +557,8 @@
         : "";
     // En casa (22/12/2026): todo el día de una vez; cada ejercicio se puede cambiar en su hoja.
     const homeAll = dayAllHome(day);
-    const homeBtn = st || S.skipOpen ? "" : `<button class="hero-chip home-day-btn${homeAll ? " on" : ""}" data-action="day-home" aria-pressed="${homeAll}">${icon("home")}${homeAll ? "En casa ✓" : "Entreno en casa"}</button>`;
     const homeAny = dayHasHome(day);
+    const homeBtn = st || S.skipOpen ? "" : `<button class="hero-chip home-day-btn${homeAll ? " on" : homeAny ? " part" : ""}" data-action="day-home" aria-pressed="${homeAll}"${homeAny && !homeAll ? ' aria-label="En casa (parte del día)"' : ""}>${icon("home")}${homeAll ? "En casa ✓" : "En casa"}${homeAny && !homeAll ? '<i class="part-dot" title="Parte del día en casa"></i>' : ""}</button>`;
     const homeNote = homeAny
       ? `<p class="home-note">${icon("home")}<span>Lo hecho en casa cuenta para el día, pero no cambia tus récords, sugerencias ni historial.</span></p>` : "";
     // Día en casa (pedido 22/12/2026: "que se destaquen de una forma diferente"): turquesa + casa de fondo.
@@ -565,9 +569,8 @@
         ${homeAny && !st ? `<span class="hero-home-mark" aria-hidden="true">${icon("home")}</span>` : ""}
         <div class="hero-top">
           <div class="hero-text">
-            <div class="eyebrow">${homeAny && !st ? `<span class="home-badge">${icon("home")}${homeAll ? "En casa" : "Parte en casa"}</span>` : ""}${esc(day.dayName)} · ${esc(r.weeks[S.week])}</div>
             <h1 class="hero-title">${esc(main)}</h1>
-            ${sub ? `<div class="hero-sub">${esc(sub)}</div>` : ""}
+            <div class="hero-sub">${esc(day.dayName)} · ${esc(r.weekShort[S.week].replace(/\s*\(.*\)\s*$/, ""))}${sub ? ` · ${esc(sub)}` : ""}</div>
           </div>
           <div class="ring" role="img" aria-label="${done} de ${n} completados" data-id="${S.cycle}|${S.week}|${S.day}" data-done="${done}" data-n="${n}">
             <svg viewBox="0 0 72 72"><circle class="track" cx="36" cy="36" r="30"/>
@@ -575,7 +578,7 @@
             <div class="ring-txt"><div><b>${done}/${n}</b><span>listos</span></div></div>
           </div>
         </div>
-        <div class="hero-actions">${dateChip}${!st && !S.skipOpen ? `<button class="hero-chip skip-btn" data-action="open-skip">${icon("ban")}No pude hacerlo</button>` : ""}${homeBtn}</div>
+        <div class="hero-actions">${dateChip}${!st && !S.skipOpen ? `<button class="hero-chip skip-btn" data-action="open-skip" aria-label="No pude hacerlo">${icon("ban")}No pude</button>` : ""}${homeBtn}</div>
         ${skipUI}${homeNote}
         ${day.warmup ? `<details class="warmup"><summary>${icon("flame")}Activación${chev}</summary><p>${esc(day.warmup)}</p></details>` : ""}
       </section>
@@ -688,6 +691,11 @@
     return "";
   }
 
+  // Estado activo en la hoja (alternativa, en casa, otro día, no hecho), 23/12/2026: "mejor texto y un botón
+  // deshacer": una sola línea con ícono, texto corto y "Deshacer" chico a la derecha.
+  const stateLine = (ic, text, cls, action, k, label = "Deshacer") =>
+    `<div class="state-line">${icon(ic)}<span class="state-txt">${text}</span><button class="state-undo ${cls}" data-action="${action}" data-k="${k}">${label}</button></div>`;
+
   // ---------- Hoja de detalle del ejercicio: Registrar · Cómo se hace · Historial ----------
   const EX_TABS = [["reg", "Registrar"], ["how", "Cómo se hace"], ["hist", "Historial"]];
 
@@ -759,7 +767,7 @@
       ${ex.altOf ? "" : alts.length ? `<div class="how-card"><span class="how-lbl">Si está ocupado</span>${alts.map((a) => `<p class="how-alt">${icon("swap")}${esc(a)}</p>`).join("")}
           <p class="how-hint">Para usarla, en Registrar → Alternativa.</p></div>` : ""}
       ${ex.home ? `<div class="how-card"><span class="how-lbl">En casa</span><p class="how-alt">${icon("home")}${esc(ex.home)}</p>
-          <p class="how-hint">En Registrar → En casa (o "Entreno en casa" para todo el día).</p></div>` : ""}`;
+          <p class="how-hint">En ⋯ → En casa (o "En casa" en la tarjeta del día, para todo el día).</p></div>` : ""}`;
   }
 
   // "Historial": máximo, gráfico y últimas sesiones; el detalle completo sigue en la pestaña Historial.
@@ -800,16 +808,14 @@
     const noW = ex.noWeight || home;
     const homeDefault = ex.home || baseName;
     const homeBox = home
-      ? `<div class="alt-box home-box"><b>${icon("home")}Esta semana lo hacés en casa</b>
-          <input class="text-input home-name-input" data-field="homeName" data-k="${k}" value="${esc(d.homeName)}" placeholder="${esc(homeDefault)}" aria-label="Qué hiciste en casa">
-          <div class="hint">Escribí lo que hiciste (ej. con banda o con las mancuernas de casa). No cambia tus récords ni sugerencias.</div>
-          <div class="row-btns"><button class="chip-btn solid save-home-name-btn" data-action="use-home" data-k="${k}">Guardar nombre</button>
-            <button class="chip-btn undo-home-btn" data-action="undo-home" data-k="${k}">Volver a ${esc(baseName)}</button></div></div>`
+      ? `<div class="home-box state-wrap">${stateLine("home", "En casa esta semana", "undo-home-btn", "undo-home", k)}
+          <div class="state-edit"><input class="text-input home-name-input" data-field="homeName" data-k="${k}" value="${esc(d.homeName)}" placeholder="${esc(homeDefault)}" aria-label="Qué hiciste en casa">
+            <button class="state-save save-home-name-btn" data-action="use-home" data-k="${k}">Guardar</button></div></div>`
       : !d.homeOpen ? ""
       : `<div class="alt-box home-box"><b>${icon("home")}Hacerlo en casa</b>
           <input class="text-input home-name-input" data-field="homeName" data-k="${k}" value="${esc(d.homeName)}" placeholder="${esc(homeDefault)}" aria-label="Qué vas a hacer en casa">
           <div class="hint">${ex.home ? `Sugerido: ${esc(ex.home)}. ` : ""}Cuenta como hecho, pero no cambia tus récords, sugerencias ni historial.</div>
-          <div class="row-btns"><button class="chip-btn solid use-home-btn" data-action="use-home" data-k="${k}">Hacer en casa esta semana</button>
+          <div class="row-btns"><button class="chip-btn solid use-home-btn" data-action="use-home" data-k="${k}">En casa esta semana</button>
             <button class="chip-btn" data-action="toggle-home" data-k="${k}">Cancelar</button></div></div>`;
 
     // Sugerido (22/12/2026, estilo C): una línea con el objetivo y "Usar"; debajo, chico, el récord y la
@@ -821,7 +827,7 @@
     const useBtn = sug ? `<button class="use-sug-btn" data-action="use-suggestion" data-k="${k}" data-value="${sug.value}"${sug.setWeights ? ` data-setweights="${sug.setWeights.join(",")}"` : ""}>Usar ${sug.setWeights ? sug.setWeights.map(fmt).join(" · ") : fmt(sug.value)} ${u}</button>` : "";
     const recTxt = best ? `<span class="sug-rec">${icon("trophy")}Récord <span class="num">${fmt(best.weight)}${best.topReps ? ` × ${best.topReps}` : ""}</span></span>` : "";
     const rampHas = rampOn && !!rampSummary(k, d);
-    const rampPill = rampOn ? `<button class="ramp-pill${d.rampOpen ? " on" : ""}" data-ramp-box="${k}"${rampHas ? "" : " hidden"} data-action="ramp-toggle" data-k="${k}" aria-expanded="${!!d.rampOpen}" aria-label="Series de aproximación">${icon("layers")}<span class="num" data-ramp-sum="${k}">${esc(rampSummary(k, d))}</span></button>` : "";
+    const rampPill = rampOn ? `<button class="ramp-pill${d.rampOpen ? " on" : ""}" data-ramp-box="${k}"${rampHas ? "" : " hidden"} data-action="ramp-toggle" data-k="${k}" aria-expanded="${!!d.rampOpen}" aria-label="Series de aproximación">${icon("layers")}<span class="ramp-lbl">Aproximación</span><span class="num" data-ramp-sum="${k}">${esc(rampSummary(k, d))}</span></button>` : "";
     const why = !d.whyOpen ? "" : `<p class="why sug-why">${sug ? `${esc(sug.text)}${/[.!?]$/.test(sug.text) ? "" : "."}` : "Elegí un peso que te deje en el RPE pedido y ajustá con la 1ª serie."}${sug && sug.record ? ` <span class="ins-rec">${esc(recShort(sug.record))}.</span>` : ""}</p>`;
     const rampPop = rampOn && d.rampOpen ? `<div class="ramp-pop" data-ramp-box="${k}"${rampHas ? "" : " hidden"}><div data-ramp="${k}">${rampList(k, d)}</div>
         <p class="ramp-hint">Rápidas, ~60 s entre cada una. No cuentan como series de trabajo.</p></div>` : "";
@@ -835,17 +841,15 @@
         ${sug ? why : ""}${rampPop}
       </div>`;
     const altBox = !((d.altOpen || altUsed) && showAlt) ? "" : altUsed
-      ? `<div class="alt-box"><b>Esta semana hacés la alternativa</b>${esc(name)}
-          <div class="row-btns"><button class="chip-btn undo-alt-btn" data-action="undo-alt" data-k="${k}">Volver a ${esc(baseName)}</button></div></div>`
+      ? stateLine("swap", "Alternativa esta semana", "undo-alt-btn", "undo-alt", k)
       : `<div class="alt-box"><b>${altList.length > 1 ? "Alternativas" : "Alternativa"}</b>${altList.map((a) => `<div class="alt-opt">
           <div class="alt-name">${esc(a.name)}</div>
           <div class="row-btns">
-            <button class="chip-btn solid use-alt-btn" data-action="use-alt" data-i="${a.i}" data-k="${k}">Usar esta semana</button>
-            <button class="chip-btn use-alt-cycle-btn" data-action="use-alt-cycle" data-i="${a.i}" data-k="${k}">Usar en todo el ciclo</button>
+            <button class="chip-btn solid use-alt-btn" data-action="use-alt" data-i="${a.i}" data-k="${k}">Esta semana</button>
+            <button class="chip-btn use-alt-cycle-btn" data-action="use-alt-cycle" data-i="${a.i}" data-k="${k}">Todo el ciclo</button>
           </div></div>`).join("")}</div>`;
 
-    const cycleAltBox = !cycleAlt || altUsed ? "" : `<div class="alt-box"><b>En todo el ciclo hacés la alternativa</b>${esc(baseName)}
-          <div class="row-btns"><button class="chip-btn undo-alt-cycle-btn" data-action="undo-alt-cycle" data-k="${k}">Volver a ${esc(ex.name)}</button></div></div>`;
+    const cycleAltBox = !cycleAlt || altUsed ? "" : stateLine("swap", "Alternativa en todo el ciclo", "undo-alt-cycle-btn", "undo-alt-cycle", k);
 
     const editBox = d.editOpen ? `<div class="edit-box">
         <input class="text-input" data-field="editName" data-k="${k}" value="${esc(d.editName)}" placeholder="Nombre del ejercicio" aria-label="Nuevo nombre">
@@ -878,9 +882,7 @@
     const partner = partnerK ? exFromKey(partnerK) : null;
     const swapCands = partner ? [] : G.swapCandidates(routine(), S.data, day.key, idx, w);
     const swapBox = partner
-      ? `<div class="alt-box swap-box"><b>${icon("swap")}Cambiado de día</b>
-          <span>${esc(G.slotName(S.data, partner.dayObj.key, partner.idx, partner.ex, w))} pasa al ${esc(day.dayName.toLowerCase())}.</span>
-          <div class="row-btns"><button class="chip-btn undo-swap-btn" data-action="undo-swap" data-k="${k}">Deshacer cambio</button></div></div>`
+      ? `<div class="swap-box state-wrap">${stateLine("calendar", `Del ${esc(day.dayName.toLowerCase())} <small>· intercambiado</small>`, "undo-swap-btn", "undo-swap", k)}</div>`
       : !d.swapOpen ? ""
       : `<div class="alt-box swap-box"><b>${icon("swap")}Cambiar por uno de otro día</b>
           <span class="hint">Mismo músculo, misma semana. Se intercambian: este pasa a ese día.</span>
@@ -901,8 +903,7 @@
       ${home ? "" : cycleAltBox + altBox}
       ${homeBox}
       ${home ? "" : editBox}
-      ${rec && rec.skipped ? `<div class="alt-box skip-ex-state">${icon("ban")}<span><b>No hecho</b>${esc(rec.skipReason || "Sin motivo")}</span>
-          <button class="chip-btn undo-skip-ex-btn" data-action="undo-skip-ex" data-k="${k}">Deshacer</button></div>`
+      ${rec && rec.skipped ? `<div class="skip-ex-state state-wrap">${stateLine("ban", `No hecho <small>· ${esc(rec.skipReason || "sin motivo")}</small>`, "undo-skip-ex-btn", "undo-skip-ex", k)}</div>`
         : d.skipOpen ? `<div class="alt-box skip-ex-box"><b>¿Por qué no lo hiciste?</b>
           <div class="skip-chips">${EX_SKIP_REASONS.map((x) => `<button class="chip-btn skip-ex-chip${d.skipReason === x ? " on" : ""}" data-action="skip-ex-reason" data-reason="${x}" data-k="${k}">${x}</button>`).join("")}</div>
           <input class="text-input skip-ex-input" data-skipex="reason" data-k="${k}" value="${esc(d.skipReason || "")}" placeholder="Motivo (opcional)" aria-label="Motivo">
@@ -1603,9 +1604,8 @@
       G.setSwap(S.data, a.day, a.idx, a.week, other);
       if (!saveData()) return;
       delete S.drafts[k]; delete S.drafts[other];
-      const bName = G.slotName(S.data, b.dayObj.key, b.idx, b.ex, b.week);
       render();
-      toast(`Hoy: ${bName} · ${G.slotName(S.data, a.dayObj.key, a.idx, a.ex, a.week)} pasa al ${b.dayObj.dayName.toLowerCase()}`);
+      toast(`Cambiado con el ${b.dayObj.dayName.toLowerCase()}`);
     },
     "undo-swap"(el) {
       const k = el.dataset.k, p = G.parseSlotKey(k);
@@ -1613,7 +1613,7 @@
       G.setSwap(S.data, p.day, p.idx, p.week, null);
       if (!saveData()) return;
       delete S.drafts[k]; if (other) delete S.drafts[other];
-      render(); toast("Cambio deshecho: cada ejercicio vuelve a su día");
+      render(); toast("Cada ejercicio volvió a su día");
     },
     // menú ⋯ del encabezado de la hoja: abre las opciones en Registrar
     "toggle-more"() {
@@ -1833,14 +1833,14 @@
         n++;
       });
       if (!saveData()) return;
-      render(); toast(n ? `En casa: ${n} ejercicio${n === 1 ? "" : "s"} · cuentan para el día, no para el historial` : "Ya estaba todo en casa");
+      render(); toast(n ? `En casa: ${n} ejercicio${n === 1 ? "" : "s"}` : "Ya estaba todo en casa");
     },
     "use-alt-cycle"(el) {
       const k = el.dataset.k, { dayObj, idx, ex } = exFromKey(k);
       S.data[G.ovrKey(dayObj.key, idx)] = { name: G.alts(ex)[Number(el.dataset.i) || 0], savedAt: new Date().toISOString() };
       for (let w = 0; w < 4; w++) { const r = S.data[G.slotKey(dayObj.key, idx, w)]; if (r) r.altUsed = false; }
       if (!saveData()) return;
-      S.drafts[k].altOpen = false; render(); toast("Alternativa en todo el ciclo · se deshace desde la hoja del ejercicio");
+      S.drafts[k].altOpen = false; render(); toast("Alternativa en todo el ciclo");
     },
     "undo-alt-cycle"(el) {
       const k = el.dataset.k, { dayObj, idx, ex } = exFromKey(k);

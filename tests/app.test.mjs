@@ -278,7 +278,7 @@ test("alternativa: usar esta semana, volver, y usar en todo el ciclo", async () 
   assert.match(t.$(".ex-name").textContent, /Hip thrust con mancuerna en banco · editado/);
   // en todo el ciclo: la hoja lo dice y se deshace ahí mismo (23/12/2026: "no puedo deshacer el cambio")
   t.openCard(0);
-  assert.match(t.$("#sheet .alt-box").textContent, /En todo el ciclo hacés la alternativa/);
+  assert.match(t.$("#sheet .state-line").textContent, /Alternativa en todo el ciclo/);
   t.click(".undo-alt-cycle-btn");
   assert.equal(t.data().ovr_A_0.name, null);
   assert.match(t.$("#sheet h2").textContent, /Hip thrust con barra libre/);
@@ -1093,8 +1093,7 @@ test("en casa: todo el día o un ejercicio; cuenta para el día, no para récord
   assert.match(t.$(".home-note").textContent, /no cambia tus récords/);
   assert.match(t.$(".home-day-btn").textContent, /En casa ✓/);
   // el día en casa se destaca: tarjeta turquesa con "En casa" y casita en la tira de días
-  assert.ok(t.$(".hero.home .home-badge"), "tarjeta del día en casa");
-  assert.match(t.$(".home-badge").textContent, /En casa/);
+  assert.ok(t.$(".hero.home .home-day-btn.on"), "tarjeta del día en casa (turquesa, chip En casa ✓)");
   assert.ok(t.$('.day-btn.home[data-day="A"] .day-home'), "casita en la tira de días");
   assert.equal(t.$('.day-btn[data-day="B"]').classList.contains("home"), false);
   const row = () => t.$$(".card")[0];
@@ -1171,9 +1170,16 @@ test("series de aproximación en el primer ejercicio con barra: se arman sobre e
   t.setup(); t.click('.calc-bar-btn[data-bar="men"]');      // con la barra de 45 cambia la escalera
   assert.ok(t.$(".ramp-pop"));
   assert.match(rows()[0], /por lado/);
-  // el segundo ejercicio (búlgara, sin barra) no la lleva
+  // el segundo ejercicio (búlgara) no la lleva: solo el primero de cada día
   t.click(".close-settings-btn"); t.openCard(1);
   assert.equal(t.$(".ramp-pill"), null);
+  // el primero del día B va con mancuernas: también lleva aproximación, en pesos de mancuerna (23/12/2026)
+  t.click(".close-settings-btn"); t.goTo(0, "B"); t.openCard(0);
+  t.type(".weight-input", "20");
+  assert.equal(t.$("[data-ramp-sum]").textContent, "10 → 15");
+  t.click(".ramp-pill");
+  assert.deepEqual(rows(), ["1 10 lb × 6", "2 15 lb × 3", "20 lb series de trabajo"]);
+  t.click(".close-settings-btn"); t.goTo(0, "A"); t.openCard(1);
   // en S2 sale sobre el peso sugerido, sin escribir nada
   t.click(".close-settings-btn"); t.openCard(0); t.click(".save-entry-btn");
   t.goTo(1, "A"); t.openCard(0);
@@ -1229,7 +1235,7 @@ test("cambio entre días: hago hoy la zancada del miércoles y la búlgara pasa 
   assert.deepEqual(opts, ["Zancada reversa en Smith · Miércoles"], "solo el mismo músculo");
   t.click(".do-swap-btn");
   assert.match(t.$("#sheet h2").textContent, /Zancada reversa en Smith/, "la hoja pasa al ejercicio de hoy");
-  assert.match(t.$(".swap-box").textContent, /Sentadilla búlgara pasa al miércoles/);
+  assert.match(t.$(".swap-box").textContent, /Del miércoles · intercambiado/);
   const row = () => t.$$(".card")[1];
   assert.match(row().querySelector(".ex-name").textContent, /Zancada reversa en Smith/);
   assert.match(row().querySelector(".swap-tag").textContent, /del miércoles/);

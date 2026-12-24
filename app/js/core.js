@@ -315,16 +315,29 @@
       }
       return best;
     };
-    const out = [];
     if (deload) return [];
-    const steps = [[0.5, 6], [0.75, 3]];
-    for (const [pct, reps] of steps) {
-      const w = pick(work * pct);
-      const last = out.length ? out[out.length - 1].weight : 0;
-      if (w <= bar || w - last < gap || work - w < gap) continue;
-      out.push({ weight: w, reps, pct: Math.round(pct * 100) });
-    }
-    return out.map((s) => ({ ...s, plates: lb && s.weight > bar ? platesFor(s.weight, bar) : null }));
+    // siempre 2 escalones (23/12/2026: "al menos 2"): ~50% × 6 y ~75% × 3, cada uno debajo del siguiente;
+    // si el primero no llega a cargar discos, es la barra sola (o la máquina sin discos)
+    if (work - bar < step) return [];
+    let w2 = pick(work * 0.75);
+    if (w2 >= work) w2 = down(work - step);
+    if (w2 <= bar) w2 = down(bar + (work - bar) / 2);
+    if (w2 <= bar || w2 >= work) return [{ weight: bar, reps: 6, pct: 50, empty: true, plates: null }];
+    let w1 = pick(work * 0.5);
+    if (w1 >= w2) w1 = down(w2 - (w2 - bar >= gap ? gap : step));
+    const s1 = w1 <= bar ? { weight: bar, reps: 6, pct: 50, empty: true } : { weight: w1, reps: 6, pct: 50 };
+    return [s1, { weight: w2, reps: 3, pct: 75 }].map((s) => ({ ...s, plates: lb && !s.empty && s.weight > bar ? platesFor(s.weight, bar) : null }));
+  }
+  // Aproximación con mancuernas, polea o máquina de pila: los mismos 2 escalones, en pesos que existen para ese
+  // equipo (escala de loadScale). Si el primero no llega al peso más chico, va sin peso.
+  function rampScale(work, scale, deload = false) {
+    if (deload || !(work > 0) || !scale) return [];
+    let w2 = scale.floor(work * 0.75);
+    if (w2 >= work) w2 = scale.prev(work);
+    if (!(w2 > 0)) return [{ weight: 0, reps: 8, pct: 0, empty: true }];
+    let w1 = scale.floor(work * 0.5);
+    if (w1 >= w2) w1 = scale.prev(w2);
+    return [w1 > 0 ? { weight: w1, reps: 6, pct: 50 } : { weight: 0, reps: 8, pct: 0, empty: true }, { weight: w2, reps: 3, pct: 75 }];
   }
 
   function barWeight(bar, unit, custom) {
@@ -1005,7 +1018,7 @@
     dataKey, slotKey, ovrKey, parseSlotKey, effectiveName, slotName, slotProtocol, alts, normName,
     parseNum, roundStep, fmtNum, barWeight, calcBar, repsText, PLATES_LB, platesFor, rampSets, rpeOf, projectWeight, loggedRpe, EQUIP, inferEquip, loadScale, dbCountOf, defaultDbCount, dbTotal, migrateData, isSlowLift, MAX_JUMP,
     LB_PER_KG, otherUnit, convert, toLb, round1, roundHalf, recUnit, cmpW,
-    isHome, homeName, swapsOf, rowSlot, doneOnDay, muscleGroup, swapCandidates, setSwap, slotDate, collectRecords, findMax, prHistory, lastRecord, chrono, prevWeight, repRange, repsNums, lastCycleS1, recommend, goalLabel, exerciseIndex, progressMode, QUALITY_JUMP,
+    isHome, homeName, swapsOf, rowSlot, doneOnDay, muscleGroup, swapCandidates, setSwap, rampScale, slotDate, collectRecords, findMax, prHistory, lastRecord, chrono, prevWeight, repRange, repsNums, lastCycleS1, recommend, goalLabel, exerciseIndex, progressMode, QUALITY_JUMP,
     weekFromStart, autoDayKey,
     isoDate, parseDate, dayId, cycleStart, plannedDate, dayDate, dayStatus,
     buildCycleExport, buildBackup, checkBackup,

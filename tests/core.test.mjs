@@ -602,12 +602,25 @@ test("series de aproximación: escalera hacia el peso de trabajo, con pocos disc
   assert.ok(plain(G.rampSets(245, 35)).length <= 2, "nunca más de 2");
   // descarga: sin aproximación
   assert.equal(plain(G.rampSets(135, 35, "lb", true)).length, 0);
-  // con poco peso, la escalera se acorta (o no hace falta)
-  assert.equal(plain(G.rampSets(40, 35)).length, 0);
-  for (const w of [100, 155, 200, 245, 275, 315]) {
+  // al menos 2 (23/12/2026): con poco peso, la primera es la barra sola; con casi nada, solo la barra
+  assert.equal(txt(plain(G.rampSets(50, 35))), "35x6 40x3[2.5]");
+  assert.ok(plain(G.rampSets(50, 35))[0].empty);
+  assert.equal(plain(G.rampSets(40, 35)).length, 1);
+  assert.equal(txt(plain(G.rampSets(120, 0))), "60x6[25+5] 90x3[45]", "máquina con discos sin barra");
+  for (const w of [60, 75, 100, 155, 200, 245, 275, 315]) {
     const s = plain(G.rampSets(w, 35));
-    s.forEach((x, i) => { if (i) assert.ok(x.weight - s[i - 1].weight >= 10, `${w}: escalones separados`); assert.ok(w - x.weight >= 10, `${w}: debajo del de trabajo`); if (x.plates) assert.equal(x.plates.rest, 0); });
+    assert.equal(s.length, 2, `${w}: 2 escalones`);
+    s.forEach((x, i) => { if (i) assert.ok(x.weight > s[i - 1].weight, `${w}: escalones en subida`); assert.ok(w - x.weight >= 5, `${w}: debajo del de trabajo`); if (x.plates) assert.equal(x.plates.rest, 0); });
   }
+  // mancuernas, polea, máquina: pesos que existen para ese equipo (desplante con 20 lb → 10 × 6 y 15 × 3)
+  const sc = (w, eq, u) => txt(plain(G.rampScale(w, G.loadScale(eq, u))));
+  assert.equal(sc(20, "dumbbell", "lb"), "10x6 15x3");
+  assert.equal(sc(50, "dumbbell", "lb"), "25x6 35x3");
+  assert.equal(sc(40, "cable", "kg"), "20x6 30x3");
+  assert.equal(sc(28, "machine4", "kg"), "12x6 20x3");
+  assert.equal(sc(10, "dumbbell", "lb"), "0x8 5x3", "muy liviano: la primera sin peso");
+  assert.ok(plain(G.rampScale(10, G.loadScale("dumbbell", "lb")))[0].empty);
+  assert.deepEqual(plain(G.rampScale(40, G.loadScale("cable", "kg"), true)), [], "descarga: nada");
   const r = fixture();
   r.days[0].exercises[1].ramp = "sí";
   assert.match(G.validateRoutine(r).join(" "), /ramp debe ser true o false/);
