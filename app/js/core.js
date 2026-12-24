@@ -232,6 +232,9 @@
       d.exercises.forEach((ex, i) => {
         const k = slotKey(d.key, i, week);
         if (muscleGroup(ex) !== g || (sw[k] && sw[k] !== mine)) return;
+        // ya hecho (o marcado no hecho / en casa) en su día: traerlo sería repetirlo
+        const r = data[k];
+        if (r && sw[k] !== mine && (r.completed || r.skipped || isHome(r) || parseNum(r.weight) > 0)) return;
         out.push({ day: d.key, dayName: d.dayName, label: d.label, idx: i, name: effectiveName(data, d.key, i, ex), key: k });
       });
     }

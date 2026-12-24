@@ -276,7 +276,37 @@ test("alternativa: usar esta semana, volver, y usar en todo el ciclo", async () 
   assert.equal(t.data().ovr_A_0.name, "Hip thrust con mancuerna en banco");
   t.goTo(3, "A");
   assert.match(t.$(".ex-name").textContent, /Hip thrust con mancuerna en banco · editado/);
+  // en todo el ciclo: la hoja lo dice y se deshace ahí mismo (23/12/2026: "no puedo deshacer el cambio")
+  t.openCard(0);
+  assert.match(t.$("#sheet .alt-box").textContent, /En todo el ciclo hacés la alternativa/);
+  t.click(".undo-alt-cycle-btn");
+  assert.equal(t.data().ovr_A_0.name, null);
+  assert.match(t.$("#sheet h2").textContent, /Hip thrust con barra libre/);
+  assert.equal(t.$(".undo-alt-cycle-btn"), null);
   assert.deepEqual(t.errors, []);
+});
+
+test("Cómo se hace con la alternativa: no muestra los pasos del original", async () => {
+  const routine = structuredClone(FIXTURE);
+  routine.days[0].exercises[0].how = ["Paso del original"];
+  // otra rutina (u otro día) con la alternativa como ejercicio principal y sus pasos
+  routine.days[1].exercises.push({ ...structuredClone(routine.days[0].exercises[0]), name: "Hip thrust con mancuerna en banco", alt: null, how: ["Paso de la alternativa"], protocol: undefined });
+  const t = await boot({ routine });
+  t.goTo(0, "A"); t.openCard(0);
+  t.click('#sheet [data-tab="how"]');
+  assert.match(t.$("#sheet .ex-pane").textContent, /Paso del original/);
+  t.click('#sheet [data-tab="reg"]'); t.tool(".alt-btn"); t.click(".use-alt-btn");
+  t.click('#sheet [data-tab="how"]');
+  const how = t.$("#sheet .ex-pane").textContent;
+  assert.match(how, /Hacés la alternativa/);
+  assert.match(how, /Paso de la alternativa/);
+  assert.doesNotMatch(how, /Paso del original/);
+  // sin pasos cargados para la alternativa: lo avisa (y tampoco muestra los del original)
+  const t2 = await boot();
+  t2.goTo(0, "A"); t2.openCard(0); t2.tool(".alt-btn"); t2.click(".use-alt-btn");
+  t2.click('#sheet [data-tab="how"]');
+  assert.match(t2.$("#sheet .ex-pane").textContent, /no hay pasos cargados para esta alternativa/);
+  assert.deepEqual(t.errors, []); assert.deepEqual(t2.errors, []);
 });
 
 test("glosario: solo desde el botón ⓘ del encabezado", async () => {

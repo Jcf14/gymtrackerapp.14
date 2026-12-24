@@ -1401,3 +1401,7 @@ body { font-size: 14.5px; letter-spacing: -.003em; }
 .mini-sess li { font-size: 13.5px; }
 .mini-sess b { font-size: 15px; }
 .ex-pane .ex-hist-btn { border-radius: 99px; box-shadow: var(--c-shadow); font-size: 14px; }
+/* iPhone: un campo con letra de menos de 16 px hace zoom al tocarlo y la app queda agrandada (23/12/2026).
+   Todos los campos de texto van en 16 px; además el viewport lleva maximum-scale=1 (el pellizco sigue funcionando). */
+textarea, select, .note-input, .text-input, .search-input, .skip-input, .merge-search, .setup-panel .equip-select,
+.ex-sheet .card-body .reg .note-input { font-size: 16px; }

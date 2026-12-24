@@ -632,6 +632,11 @@ test("cambio entre días: mismo grupo muscular, intercambio simétrico y fecha d
   const data = {};
   // candidatos para la búlgara del lunes (A_1): solo la zancada del miércoles
   assert.deepEqual(plain(G.swapCandidates(r, data, "A", 1, 0)).map((c) => c.key), ["C_0_w0"]);
+  // ya hecha (o con peso, no hecha o en casa) en su día: traerla sería repetirla (23/12/2026)
+  for (const rec of [{ completed: true }, { weight: "80" }, { skipped: true }, { home: true }]) {
+    assert.deepEqual(plain(G.swapCandidates(r, { C_0_w0: rec }, "A", 1, 0)), [], JSON.stringify(rec));
+  }
+  assert.deepEqual(plain(G.swapCandidates(r, { C_0_w0: { weight: "" } }, "A", 1, 0)).map((c) => c.key), ["C_0_w0"], "vacío sigue valiendo");
   G.setSwap(data, "A", 1, 0, "C_0_w0");
   assert.deepEqual(plain(data.meta.swaps), { A_1_w0: "C_0_w0", C_0_w0: "A_1_w0" });
   assert.equal(G.rowSlot(data, "A", 1, 0), "C_0_w0", "el lunes, la fila 1 muestra la zancada");

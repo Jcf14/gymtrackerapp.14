@@ -706,7 +706,7 @@
     const ti = Math.max(0, EX_TABS.findIndex(([id]) => id === S.exTab));
     const from = FXS.tabFrom != null ? FXS.tabFrom : ti;
     // "Cómo se hace" e "Historial" siguen siendo los del ejercicio del gimnasio (en casa no suma historial).
-    const pane = S.exTab === "how" ? renderExHow(ex, name, proto)
+    const pane = S.exTab === "how" ? renderExHow(howSource(ex, name), name, proto)
       : S.exTab === "hist" ? renderExHist(ex, name, k, info)
       : renderCardBody(day, ex, idx, k, rec, name, home ? null : info);
     return `<div class="ex-sheet ${day.type}" data-ex="${k}">
@@ -731,16 +731,32 @@
     </div>`;
   }
 
+  // Con la alternativa (esta semana o en todo el ciclo), "Cómo se hace" es el de la alternativa: se buscan sus pasos
+  // en las rutinas cargadas (la más nueva primero). Si no hay, se avisa en vez de mostrar los del original.
+  function howSource(ex, name) {
+    const n = G.normName(name);
+    if (n === G.normName(ex.name) || !G.alts(ex).some((a) => G.normName(a) === n)) return ex;
+    for (const c of cycleList()) {
+      for (const d of S.routines[c].days || []) {
+        const hit = (d.exercises || []).find((e) => G.normName(e.name) === n && (Array.isArray(e.how) || e.avoid));
+        if (hit) return { ...hit, alt: [ex.name], home: null, protocol: "", altOf: ex.name };
+      }
+    }
+    return { name, alt: [ex.name], altOf: ex.name };
+  }
+
   // "Cómo se hace": protocolo del ciclo + pasos (campos opcionales `how` y `avoid` de la rutina) + alternativas.
   function renderExHow(ex, name, proto) {
     const steps = Array.isArray(ex.how) ? ex.how.filter((x) => String(x).trim()) : [];
     const alts = G.alts(ex);
-    return `${proto ? `<div class="how-card proto">${icon("pause")}<div><span class="how-lbl">En este ciclo</span><p>${esc(proto)}</p></div></div>` : ""}
+    if (ex.altOf) proto = "";
+    return `${ex.altOf ? `<div class="how-card proto">${icon("swap")}<div><span class="how-lbl">Hacés la alternativa</span><p>${esc(name)}</p></div></div>` : ""}
+      ${proto ? `<div class="how-card proto">${icon("pause")}<div><span class="how-lbl">En este ciclo</span><p>${esc(proto)}</p></div></div>` : ""}
       ${steps.length ? `<div class="how-card"><span class="how-lbl">Paso a paso</span>
           <ol class="how-steps">${steps.map((s, i) => `<li style="--i:${i}"><span class="how-n">${i + 1}</span><span>${esc(s)}</span></li>`).join("")}</ol></div>`
-        : `<div class="how-card muted-card">${icon("info")}<p>Todavía no hay pasos cargados para este ejercicio.</p></div>`}
+        : `<div class="how-card muted-card">${icon("info")}<p>Todavía no hay pasos cargados para ${ex.altOf ? "esta alternativa" : "este ejercicio"}.</p></div>`}
       ${ex.avoid ? `<div class="how-card avoid">${icon("ban")}<div><span class="how-lbl">Evitá</span><p>${esc(ex.avoid)}</p></div></div>` : ""}
-      ${alts.length ? `<div class="how-card"><span class="how-lbl">Si está ocupado</span>${alts.map((a) => `<p class="how-alt">${icon("swap")}${esc(a)}</p>`).join("")}
+      ${ex.altOf ? "" : alts.length ? `<div class="how-card"><span class="how-lbl">Si está ocupado</span>${alts.map((a) => `<p class="how-alt">${icon("swap")}${esc(a)}</p>`).join("")}
           <p class="how-hint">Para usarla, en Registrar → Alternativa.</p></div>` : ""}
       ${ex.home ? `<div class="how-card"><span class="how-lbl">En casa</span><p class="how-alt">${icon("home")}${esc(ex.home)}</p>
           <p class="how-hint">En Registrar → En casa (o "Entreno en casa" para todo el día).</p></div>` : ""}`;
@@ -776,6 +792,8 @@
     const altList = G.alts(ex).map((name, i) => ({ name, i })).filter((a) => G.normName(a.name) !== G.normName(baseName));
     const showAlt = altList.length > 0;
     const overridden = baseName !== ex.name;
+    // "Usar en todo el ciclo" deja un override con el nombre de la alternativa: se muestra y se deshace acá mismo
+    const cycleAlt = overridden && G.alts(ex).some((a) => G.normName(a) === G.normName(baseName));
     const sug = info && info.rec;
     // En casa: peso opcional, sin sugerencia, equipo, calculadora ni RPE; el nombre es lo que se hizo.
     const home = G.isHome(rec);
@@ -826,6 +844,9 @@
             <button class="chip-btn use-alt-cycle-btn" data-action="use-alt-cycle" data-i="${a.i}" data-k="${k}">Usar en todo el ciclo</button>
           </div></div>`).join("")}</div>`;
 
+    const cycleAltBox = !cycleAlt || altUsed ? "" : `<div class="alt-box"><b>En todo el ciclo hacés la alternativa</b>${esc(baseName)}
+          <div class="row-btns"><button class="chip-btn undo-alt-cycle-btn" data-action="undo-alt-cycle" data-k="${k}">Volver a ${esc(ex.name)}</button></div></div>`;
+
     const editBox = d.editOpen ? `<div class="edit-box">
         <input class="text-input" data-field="editName" data-k="${k}" value="${esc(d.editName)}" placeholder="Nombre del ejercicio" aria-label="Nuevo nombre">
         <div class="hint">Cambia el nombre en las 4 semanas. Original: ${esc(ex.name)}</div>
@@ -846,7 +867,7 @@
     const wSub = (noW ? "opcional" : platesOn ? `<span class="ex-plate-hint" data-plates="${k}-w">${esc(exPlatesTxt(d))}</span>`
       : dbOn ? `De una<span class="db-total" data-dbtotal="${k}">${esc(dbTotalTxt(d))}</span>` : "")
       + `<span class="conv-hint"${platesOn || dbOn || noW ? " hidden" : ""}>${wNow > 0 ? convTxt(wNow, u) : ""}</span>`
-      + (noW || home || sug ? "" : `<span class="w-calib">Calibrá con la 1ª serie</span>`);
+      + (noW || home || sug || dbOn ? "" : `<span class="w-calib">Calibrá con la 1ª serie</span>`);
     const unitSeg = `<div class="seg mini unit-toggle" role="group" aria-label="Unidad de este ejercicio">${["lb", "kg"].map((x) =>
       `<button class="seg-btn ex-unit-btn${u === x ? " active" : ""}" data-action="set-ex-unit" data-unit="${x}" data-k="${k}">${x}</button>`).join("")}</div>`;
 
@@ -877,7 +898,7 @@
     return `<div class="card-body${FX.opened === idx ? " fx-open" : ""}">
       ${tools}
       ${swapBox}
-      ${home ? "" : altBox}
+      ${home ? "" : cycleAltBox + altBox}
       ${homeBox}
       ${home ? "" : editBox}
       ${rec && rec.skipped ? `<div class="alt-box skip-ex-state">${icon("ban")}<span><b>No hecho</b>${esc(rec.skipReason || "Sin motivo")}</span>
@@ -1819,7 +1840,14 @@
       S.data[G.ovrKey(dayObj.key, idx)] = { name: G.alts(ex)[Number(el.dataset.i) || 0], savedAt: new Date().toISOString() };
       for (let w = 0; w < 4; w++) { const r = S.data[G.slotKey(dayObj.key, idx, w)]; if (r) r.altUsed = false; }
       if (!saveData()) return;
-      S.drafts[k].altOpen = false; render(); toast("Alternativa en todo el ciclo · se deshace con Editar nombre → Restablecer");
+      S.drafts[k].altOpen = false; render(); toast("Alternativa en todo el ciclo · se deshace desde la hoja del ejercicio");
+    },
+    "undo-alt-cycle"(el) {
+      const k = el.dataset.k, { dayObj, idx, ex } = exFromKey(k);
+      S.data[G.ovrKey(dayObj.key, idx)] = { name: null, savedAt: new Date().toISOString() };
+      if (!saveData()) return;
+      if (S.drafts[k]) S.drafts[k].altOpen = false;
+      render(); toast(`Volviste a ${ex.name} en todo el ciclo`);
     },
     "open-calc"() {
       if (!S.calcTool) S.calcTool = { unit: S.unit, calcBar: "women", calcCustom: "", calcMode: "total", calcValue: "" };
